@@ -1,0 +1,54 @@
+---
+interface Props {
+  stats: { value: string; label: string; note?: string }[];
+  columns?: 2 | 3 | 4;
+  class?: string;
+}
+
+const { stats, columns = 4, class: className } = Astro.props;
+const cols = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4' }[columns];
+---
+<dl class:list={['stats grid', cols, className]}>
+  {
+    stats.map((stat) => (
+      <div class="stat border-line">
+        <dt class="text-fg">{stat.label}</dt>
+        <dd class="value text-heading">{stat.value}</dd>
+        {stat.note && <dd class="note text-muted">{stat.note}</dd>}
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .stats { gap: 2rem clamp(1.25rem, 3vw, 2.5rem); }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-top: 1.25rem;
+    border-top-width: 1px;
+    border-top-style: solid;
+  }
+  /* The numeral leads visually; the term stays first in the markup. */
+  .value {
+    order: -1;
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.7rem + 2.4vw, 3.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    font-variant-numeric: lining-nums;
+    overflow-wrap: anywhere;
+  }
+  dt {
+    margin-top: 0.75rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .note {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+</style>

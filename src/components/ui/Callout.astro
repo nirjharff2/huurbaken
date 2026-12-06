@@ -1,0 +1,45 @@
+---
+import type { Lang } from '@/i18n/config';
+
+/**
+ * The "short answer" box for answer engines: a direct 40-60 word answer under a question heading.
+ * `beacon` is always a light amber-tinted box (also on navy); `plain` follows the section tone.
+ */
+interface Props {
+  lang: Lang;
+  title?: string;
+  variant?: 'beacon' | 'plain';
+  class?: string;
+}
+
+const { lang, title = { nl: 'Kort antwoord', en: 'In short' }[lang], variant = 'beacon', class: className } = Astro.props;
+---
+<div class:list={['callout', variant === 'beacon' ? 'tone-light bg-beacon-50' : 'bg-surface is-plain', className]}>
+  <p class="eyebrow">{title}</p>
+  <div class="content text-fg"><slot /></div>
+</div>
+
+<style>
+  .callout {
+    max-width: 44rem;
+    padding: 1.25rem 1.5rem 1.375rem 1.375rem;
+    border-left: 3px solid #f2a33a;
+    border-radius: 0.25rem var(--radius-card) var(--radius-card) 0.25rem;
+  }
+  .is-plain {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .content {
+    margin-top: 0.625rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .content :global(* + *) { margin-top: 0.75em; }
+  .content :global(a) {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #f2a33a;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+</style>

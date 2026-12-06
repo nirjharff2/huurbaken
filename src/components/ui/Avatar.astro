@@ -1,0 +1,34 @@
+---
+/** Initials avatar (people on this site are never shown as photos). Inverts on the navy tone. */
+interface Props {
+  initials: string;
+  size?: 'sm' | 'md' | 'lg';
+  class?: string;
+}
+
+const { initials, size = 'md', class: className } = Astro.props;
+---
+<span aria-hidden="true" class:list={['avatar', `avatar-${size}`, className]}>{initials.slice(0, 3)}</span>
+
+<style>
+  .avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background-color: var(--fg-heading);
+    color: #f9f3ef;
+    font-family: var(--font-display);
+    font-weight: 560;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg-heading) 12%, transparent);
+  }
+  :global(.tone-navy) .avatar { color: #1b3c53; }
+  :global(.tone-navy .tone-light) .avatar { color: #f9f3ef; }
+
+  .avatar-sm { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
+  .avatar-md { width: 3rem; height: 3rem; font-size: 1.0625rem; }
+  .avatar-lg { width: 4.5rem; height: 4.5rem; font-size: 1.5rem; }
+</style>

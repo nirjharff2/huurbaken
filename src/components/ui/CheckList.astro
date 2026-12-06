@@ -1,0 +1,70 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  items: string[];
+  marker?: 'check' | 'beacon';
+  columns?: 1 | 2;
+  class?: string;
+}
+
+const { items, marker = 'check', columns = 1, class: className } = Astro.props;
+---
+<ul class:list={['checklist', columns === 2 && 'sm:grid-cols-2', className]}>
+  {
+    items.map((item) => (
+      <li>
+        {marker === 'check' ? (
+          <span class="tick"><Icon name="check" size={14} /></span>
+        ) : (
+          <span class="dot" aria-hidden="true" />
+        )}
+        <span class="min-w-0 break-words">{item}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .checklist {
+    display: grid;
+    gap: 0.875rem 2.5rem;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    line-height: 1.55;
+    color: var(--fg);
+  }
+  .tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.07em;
+    border-radius: 999px;
+    background-color: #fdeacb;
+    color: #112b3c;
+  }
+  .tick :global(svg) { stroke-width: 2.4; }
+  :global(.tone-navy) .tick {
+    background-color: rgb(242 163 58 / 0.18);
+    color: #f7bd63;
+  }
+  :global(.tone-navy .tone-light) .tick {
+    background-color: #fdeacb;
+    color: #112b3c;
+  }
+  .dot {
+    justify-self: center;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.62em;
+    border-radius: 999px;
+    background-color: #f2a33a;
+    box-shadow: 0 0 0 4px rgb(242 163 58 / 0.22);
+  }
+</style>

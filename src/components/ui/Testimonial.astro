@@ -1,0 +1,62 @@
+---
+import Avatar from './Avatar.astro';
+
+interface Props {
+  quote: string;
+  name: string;
+  /** Context line, e.g. "Verkocht 6 appartementen in Arnhem". */
+  detail: string;
+  initials: string;
+  class?: string;
+}
+
+const { quote, name, detail, initials, class: className } = Astro.props;
+---
+<figure class:list={['card quote', className]}>
+  <span class="mark" aria-hidden="true">&ldquo;</span>
+  <blockquote class="text-heading">
+    <p>{quote}</p>
+  </blockquote>
+  <figcaption>
+    <Avatar initials={initials} />
+    <span class="min-w-0">
+      <span class="text-heading block font-[650] leading-snug">{name}</span>
+      <span class="text-muted block text-sm leading-snug mt-0.5">{detail}</span>
+    </span>
+  </figcaption>
+</figure>
+
+<style>
+  .quote {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+  }
+  .mark {
+    display: block;
+    height: 2.25rem;
+    font-family: var(--font-display);
+    font-size: 4.5rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #f2a33a;
+  }
+  blockquote {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+    font-weight: 480;
+    padding-bottom: 1.75rem;
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+</style>

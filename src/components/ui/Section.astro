@@ -1,0 +1,37 @@
+---
+interface Props {
+  /** cream = page background (transparent), white, sand or the dark navy tone. */
+  tone?: 'cream' | 'white' | 'sand' | 'navy';
+  id?: string;
+  /** content = 76rem container, narrow = about 52rem for reading layouts. */
+  width?: 'content' | 'narrow';
+  class?: string;
+  containerClass?: string;
+  /** No inner container: children span the full section width. */
+  bleed?: boolean;
+  ariaLabelledby?: string;
+}
+
+const {
+  tone = 'cream',
+  id,
+  width = 'content',
+  class: className,
+  containerClass,
+  bleed = false,
+  ariaLabelledby,
+} = Astro.props;
+
+const toneClass = { cream: null, white: 'bg-white', sand: 'bg-sand-100', navy: 'tone-navy' }[tone];
+---
+<section id={id} aria-labelledby={ariaLabelledby} class:list={['section-y', toneClass, className]}>
+  {
+    bleed ? (
+      <slot />
+    ) : (
+      <div class:list={['container-x', width === 'narrow' && 'max-w-[52rem]', containerClass]}>
+        <slot />
+      </div>
+    )
+  }
+</section>

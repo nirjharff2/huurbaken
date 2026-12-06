@@ -1,0 +1,89 @@
+---
+import type { Lang } from '@/i18n/config';
+import { href } from '@/i18n/routes';
+import { company } from '@/data/company';
+import BeaconRings from './BeaconRings.astro';
+import Icon from './Icon.astro';
+import dict from './cta.i18n';
+
+/** Closing conversion block: every page ends with it (or with the lead form). */
+interface Props {
+  lang: Lang;
+  title?: string;
+  text?: string;
+  primaryLabel?: string;
+  primaryHref?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  /** Id of the heading (change it when a page shows two bands). */
+  id?: string;
+  class?: string;
+}
+
+const { lang, id = 'cta-band-title', class: className } = Astro.props;
+const t = dict[lang];
+const {
+  title = t.title,
+  text = t.text,
+  primaryLabel = t.primary,
+  primaryHref = href('offer', lang),
+  secondaryHref = company.phone.href,
+} = Astro.props;
+const isPhone = secondaryHref.startsWith('tel:');
+const secondaryLabel =
+  Astro.props.secondaryLabel ?? (isPhone ? t.secondary.replace('{phone}', company.phone.display) : undefined);
+---
+<section aria-labelledby={id} class:list={['container-x cta', className]}>
+  <div class="band tone-navy">
+    <BeaconRings variant="quarter" class="band-rings" />
+    <div class="inner" data-reveal>
+      <h2 id={id} class="text-h2 hyphens-auto break-words">{title}</h2>
+      <p class="text-lead text-muted mt-5">{text}</p>
+      <p class="actions">
+        <a class="btn btn-primary btn-lg" href={primaryHref}>
+          {primaryLabel}
+          <Icon name="arrow-right" size={20} />
+        </a>
+        {
+          secondaryLabel && (
+            <a class="btn btn-outline btn-lg" href={secondaryHref}>
+              {isPhone && <Icon name="phone" size={20} />}
+              <span class="whitespace-nowrap">{secondaryLabel}</span>
+            </a>
+          )
+        }
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta { padding-block: clamp(2.5rem, 2rem + 3vw, 5rem); }
+  .band {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(2rem, 1rem + 5vw, 5rem) clamp(1.5rem, 0.5rem + 5vw, 5rem);
+    border-radius: clamp(1.25rem, 0.9rem + 1.5vw, 2rem);
+  }
+  .band :global(.band-rings) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(34rem, 120%);
+    color: #afc2d0;
+  }
+  .inner {
+    position: relative;
+    max-width: 40rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    margin-top: 2.25rem;
+  }
+  @media (max-width: 30rem) {
+    .band { padding-top: 5.5rem; }
+    .actions :global(.btn) { width: 100%; }
+  }
+</style>

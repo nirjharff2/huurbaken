@@ -1,0 +1,83 @@
+---
+import { Picture } from 'astro:assets';
+import type { Lang } from '@/i18n/config';
+import type { PhotoEntry } from '@/data/photos';
+
+interface Props {
+  photo: PhotoEntry;
+  lang: Lang;
+  /** Required: the rendered width per breakpoint, e.g. "(min-width: 1024px) 50vw, 100vw". */
+  sizes: string;
+  widths?: number[];
+  /** CSS aspect-ratio such as "4/3"; the image is cropped with object-fit: cover. */
+  aspect?: string;
+  /** CSS object-position, e.g. "50% 30%". */
+  position?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  rounded?: boolean;
+  class?: string;
+}
+
+const {
+  photo,
+  lang,
+  sizes,
+  widths = [480, 768, 1080, 1440, 1920],
+  aspect,
+  position,
+  loading = 'lazy',
+  fetchpriority,
+  rounded = true,
+  class: className,
+} = Astro.props;
+
+// Never upscale: keep the requested widths below the intrinsic width, plus the original itself.
+const intrinsic = photo.src.width;
+const usable = widths.filter((w) => w < intrinsic);
+const srcWidths = [...new Set([...usable, Math.min(intrinsic, Math.max(...widths))])].sort((a, b) => a - b);
+
+const imgStyle = position ? `object-position:${position}` : undefined;
+---
+<div
+  class:list={['photo', rounded && 'rounded-(--radius-card)', className]}
+  style={aspect ? `aspect-ratio:${aspect}` : undefined}
+>
+  <Picture
+    src={photo.src}
+    alt={photo.alt[lang]}
+    widths={srcWidths}
+    sizes={sizes}
+    formats={['avif', 'webp']}
+    fallbackFormat="jpg"
+    quality={60}
+    loading={loading}
+    decoding="async"
+    fetchpriority={fetchpriority}
+    class={aspect ? 'photo-img-cover' : 'photo-img'}
+    style={imgStyle}
+    pictureAttributes={{ class: aspect ? 'photo-pic-cover' : 'photo-pic' }}
+  />
+</div>
+
+<style>
+  .photo {
+    position: relative;
+    overflow: hidden;
+    background-color: #e8dcd3;
+  }
+  .photo :global(.photo-pic),
+  .photo :global(.photo-pic-cover) { display: block; }
+  .photo :global(.photo-pic-cover) { position: absolute; inset: 0; }
+  .photo :global(.photo-img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .photo :global(.photo-img-cover) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

@@ -1,0 +1,103 @@
+---
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  icon?: IconName;
+  title: string;
+  text: string;
+  /** Makes the whole card a link (through the title). */
+  href?: string;
+  /** Visible call to action at the foot of a linked card. */
+  linkLabel?: string;
+  level?: 3 | 4;
+  class?: string;
+}
+
+const { icon, title, text, href, linkLabel, level = 3, class: className } = Astro.props;
+const Heading = `h${level}` as 'h3' | 'h4';
+---
+<article class:list={['card feature', href && 'is-link', className]}>
+  {icon && <span class="tile"><Icon name={icon} size={24} /></span>}
+  <Heading class="text-h4 hyphens-auto break-words">
+    {href ? <a href={href} class="stretch">{title}</a> : title}
+  </Heading>
+  <p class="text-muted mt-2.5">{text}</p>
+  {Astro.slots.has('default') && <div class="extra"><slot /></div>}
+  {
+    href && linkLabel && (
+      <p class="more" aria-hidden="true">
+        {linkLabel}
+        <Icon name="arrow-right" size={18} />
+      </p>
+    )
+  }
+</article>
+
+<style>
+  .feature {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    transition: transform 0.3s var(--ease-soft), box-shadow 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft);
+  }
+  .tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1.25rem;
+    border-radius: 0.875rem;
+    background-color: #fdeacb;
+    color: #1b3c53;
+  }
+  :global(.tone-navy) .tile {
+    background-color: rgb(255 255 255 / 0.08);
+    color: #f7bd63;
+  }
+  :global(.tone-navy .tone-light) .tile {
+    background-color: #fdeacb;
+    color: #1b3c53;
+  }
+
+  .extra {
+    position: relative;
+    z-index: 1;
+    margin-top: 1.25rem;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+    font-weight: 650;
+    color: var(--fg-heading);
+  }
+  .more :global(svg) { transition: transform 0.3s var(--ease-soft); }
+
+  /* Linked card: the title link covers the card, so there is one tab stop and one link name. */
+  .stretch { outline: none; }
+  .stretch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .feature:has(.stretch:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .is-link:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--fg-heading) 28%, transparent);
+    box-shadow: var(--shadow-lift);
+  }
+  :global(.tone-navy) .is-link:not(.tone-light):hover {
+    box-shadow: none;
+    background-color: rgb(255 255 255 / 0.1);
+  }
+  .is-link:hover .more :global(svg) { transform: translateX(4px); }
+</style>

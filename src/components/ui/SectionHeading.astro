@@ -1,0 +1,22 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: 'left' | 'center';
+  level?: 2 | 3;
+  /** Set on the heading element (for aria-labelledby / anchors). */
+  id?: string;
+  class?: string;
+}
+
+const { eyebrow, title, lead, align = 'left', level = 2, id, class: className } = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3';
+const centered = align === 'center';
+---
+<div class:list={['max-w-[44rem]', centered && 'mx-auto text-center', className]}>
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <Heading id={id} class:list={['text-h2 hyphens-auto break-words', eyebrow && 'mt-4']}>{title}</Heading>
+  {lead && <p class="text-lead text-muted mt-5">{lead}</p>}
+  {Astro.slots.has('default') && <div class="mt-7"><slot /></div>}
+</div>

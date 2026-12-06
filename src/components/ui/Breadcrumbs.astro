@@ -1,0 +1,75 @@
+---
+import type { Lang } from '@/i18n/config';
+
+interface Props {
+  /** Trail from the home page to the current page; the last item is the current page. */
+  items: { name: string; href?: string }[];
+  lang: Lang;
+  class?: string;
+}
+
+const { items, lang, class: className } = Astro.props;
+const label = { nl: 'Kruimelpad', en: 'Breadcrumb' }[lang];
+---
+<nav aria-label={label} class:list={['crumbs text-sm', className]}>
+  <ol>
+    {
+      items.map((item, i) => {
+        const current = i === items.length - 1;
+        return (
+          <li>
+            {item.href && !current ? (
+              <a href={item.href}>{item.name}</a>
+            ) : (
+              <span aria-current={current ? 'page' : undefined}>{item.name}</span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+    margin-left: -0.125rem;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    color: var(--fg-muted);
+  }
+  /* Separator trails the item, so a wrapped line never starts with a dot. */
+  li:not(:last-child)::after {
+    content: "";
+    flex: none;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--fg-muted) 45%, transparent);
+  }
+  a, span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.125rem;
+    font-weight: 600;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+    transition: color 0.2s var(--ease-soft), text-decoration-color 0.2s var(--ease-soft);
+  }
+  a:hover {
+    color: var(--fg-heading);
+    text-decoration-color: #f2a33a;
+  }
+  [aria-current="page"] { color: var(--fg-heading); }
+</style>

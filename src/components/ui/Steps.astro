@@ -1,0 +1,127 @@
+---
+interface Props {
+  steps: { title: string; text: string; meta?: string }[];
+  /** vertical = timeline; horizontal = cards in a row on wide screens, timeline below. */
+  orientation?: 'vertical' | 'horizontal';
+  /** Heading level of the step titles. */
+  level?: 3 | 4;
+  class?: string;
+}
+
+const { steps, orientation = 'vertical', level = 3, class: className } = Astro.props;
+const Heading = `h${level}` as 'h3' | 'h4';
+// Four cards fit a row from lg; five or more need the xl container.
+const rowClass = orientation === 'horizontal' ? (steps.length > 4 ? 'row-xl' : 'row-lg') : null;
+---
+<ol class:list={['steps', rowClass, className]} style={`--count:${steps.length}`}>
+  {
+    steps.map((step, i) => (
+      <li>
+        <span class="node" aria-hidden="true">{i + 1}</span>
+        <div class="body">
+          <Heading class="text-h4 hyphens-auto break-words">{step.title}</Heading>
+          <p class="text-muted mt-2">{step.text}</p>
+          {step.meta && <p class="chip meta">{step.meta}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .steps {
+    --node: 2.5rem;
+    display: grid;
+  }
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--node) minmax(0, 1fr);
+    column-gap: 1.25rem;
+    padding-bottom: 2.25rem;
+  }
+  li:last-child { padding-bottom: 0; }
+
+  /* Hairline joining the beacons. */
+  li::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--node) / 2 - 0.5px);
+    top: calc(var(--node) + 0.5rem);
+    bottom: 0.5rem;
+    width: 1px;
+    background-color: var(--line);
+  }
+  li:last-child::before { display: none; }
+
+  .node {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--node);
+    height: var(--node);
+    border-radius: 999px;
+    background-color: #f2a33a;
+    color: #112b3c;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow: 0 0 0 5px rgb(242 163 58 / 0.2);
+  }
+  .body { padding-top: 0.3rem; }
+  .meta {
+    margin-top: 0.875rem;
+    font-size: 0.8125rem;
+    background-color: color-mix(in srgb, var(--fg-heading) 5%, transparent);
+  }
+
+  /* Horizontal: cards in a row, beacons on a shared hairline above them. */
+  @media (min-width: 64rem) {
+    .row-lg { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); column-gap: 1.25rem; }
+    .row-lg li {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      row-gap: 1.5rem;
+      padding-bottom: 0;
+    }
+    .row-lg li::before {
+      left: calc(var(--node) + 0.75rem);
+      right: calc(-1.25rem + 0.75rem);
+      top: calc(var(--node) / 2 - 0.5px);
+      bottom: auto;
+      width: auto;
+      height: 1px;
+    }
+    .row-lg .body {
+      padding: 1.5rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      background-color: var(--surface);
+    }
+  }
+  @media (min-width: 80rem) {
+    .row-xl { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); column-gap: 1.25rem; }
+    .row-xl li {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      row-gap: 1.5rem;
+      padding-bottom: 0;
+    }
+    .row-xl li::before {
+      left: calc(var(--node) + 0.75rem);
+      right: calc(-1.25rem + 0.75rem);
+      top: calc(var(--node) / 2 - 0.5px);
+      bottom: auto;
+      width: auto;
+      height: 1px;
+    }
+    .row-xl .body {
+      padding: 1.5rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      background-color: var(--surface);
+    }
+  }
+</style>

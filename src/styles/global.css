@@ -1,0 +1,394 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Huurbaken design system — tokens
+   Base palette: Color Hunt #1B3C53 · #456882 · #D2C1B6 · #F9F3EF
+   (https://colorhunt.co/palette/1b3c53456882d2c1b6f9f3ef) + "beacon" amber.
+   ========================================================================== */
+@theme {
+  /* Brand colours only: the default Tailwind palette is switched off on purpose. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-navy-950: #0b1e2b;
+  --color-navy-900: #112b3c;
+  --color-navy-800: #1b3c53; /* brand primary */
+  --color-navy-700: #2a4f69;
+  --color-navy-600: #456882; /* brand secondary */
+  --color-navy-500: #5e819a;
+  --color-navy-400: #86a1b5;
+  --color-navy-300: #afc2d0;
+  --color-navy-200: #d3dee6;
+  --color-navy-100: #e9eff3;
+  --color-navy-50: #f4f7f9;
+
+  --color-sand-50: #f9f3ef; /* page background ("cream") */
+  --color-sand-100: #f3eae3;
+  --color-sand-200: #e8dcd3;
+  --color-sand-300: #d2c1b6; /* brand sand */
+  --color-sand-400: #b8a294;
+  --color-sand-500: #97806f;
+  --color-sand-600: #75614f;
+  --color-sand-700: #5a4a3c;
+
+  --color-beacon-50: #fef6e7;
+  --color-beacon-100: #fdeacb;
+  --color-beacon-200: #fad596;
+  --color-beacon-300: #f7bd63;
+  --color-beacon-500: #f2a33a; /* brand accent: the beacon light */
+  --color-beacon-600: #d98718;
+  --color-beacon-700: #9a5a0b; /* accent text on light surfaces (AA) */
+
+  --color-success: #2e7d5b;
+  --color-danger: #b3261e;
+
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Fluid type scale */
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  --text-lead--line-height: 1.55;
+  --text-h4: 1.25rem;
+  --text-h4--line-height: 1.3;
+  --text-h3: clamp(1.375rem, 1.22rem + 0.7vw, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h2: clamp(1.875rem, 1.45rem + 1.9vw, 3rem);
+  --text-h2--line-height: 1.1;
+  --text-h1: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  --text-h1--line-height: 1.06;
+  --text-display: clamp(2.5rem, 1.55rem + 4.2vw, 4.75rem);
+  --text-display--line-height: 1.03;
+
+  --container-content: 76rem;
+  --container-prose: 44rem;
+
+  --radius-card: 1.25rem;
+  --radius-field: 0.75rem;
+
+  --shadow-soft: 0 1px 2px rgb(17 43 60 / 0.05), 0 12px 32px -12px rgb(17 43 60 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(17 43 60 / 0.06), 0 24px 48px -16px rgb(17 43 60 / 0.22);
+  --shadow-beacon: 0 10px 24px -10px rgb(242 163 58 / 0.7);
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-beacon: beacon 2.6s var(--ease-soft) infinite;
+
+  @keyframes beacon {
+    0% { box-shadow: 0 0 0 0 rgb(242 163 58 / 0.55); }
+    70%, 100% { box-shadow: 0 0 0 0.9rem rgb(242 163 58 / 0); }
+  }
+}
+
+/* Tone-aware semantic colours: text-heading, text-muted, border-line, bg-surface */
+@theme inline {
+  --color-fg: var(--fg);
+  --color-heading: var(--fg-heading);
+  --color-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+}
+
+@layer base {
+  :root,
+  .tone-light {
+    --fg: var(--color-navy-900);
+    --fg-heading: var(--color-navy-800);
+    --fg-muted: var(--color-navy-600);
+    --line: var(--color-sand-200);
+    --surface: var(--color-white);
+    --focus: var(--color-navy-800);
+  }
+
+  /* Dark sections: add `tone-navy` (sets background + text + child semantics). */
+  .tone-navy {
+    --fg: var(--color-sand-50);
+    --fg-heading: var(--color-white);
+    --fg-muted: var(--color-navy-200);
+    --line: rgb(255 255 255 / 0.14);
+    --surface: rgb(255 255 255 / 0.06);
+    --focus: var(--color-beacon-300);
+    background-color: var(--color-navy-800);
+    color: var(--fg);
+  }
+  /* A light card inside a dark section resets the semantics. */
+  .tone-navy .tone-light {
+    color: var(--fg);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-sand-50);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+    /* Long Dutch compounds ("financieringsvoorbehoud") must never overflow narrow cards:
+       hyphenate only long words, and break as a last resort. */
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 540;
+    font-optical-sizing: auto;
+    letter-spacing: -0.018em;
+    color: var(--fg-heading);
+    text-wrap: balance;
+  }
+
+  p, li { text-wrap: pretty; }
+
+  strong, b { font-weight: 650; }
+
+  ::selection {
+    background-color: var(--color-beacon-200);
+    color: var(--color-navy-900);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+  }
+
+  [id] { scroll-margin-top: 6rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---- Layout helpers -------------------------------------------------- */
+  .container-x {
+    width: 100%;
+    max-width: var(--container-content);
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  }
+  .section-y { padding-block: clamp(4rem, 3rem + 5vw, 7.5rem); }
+
+  /* ---- Eyebrow: small caps label led by the beacon dot ----------------- */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--fg-muted);
+  }
+  .eyebrow::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: var(--color-beacon-500);
+    box-shadow: 0 0 0 4px rgb(242 163 58 / 0.22);
+  }
+
+  /* ---- Buttons --------------------------------------------------------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft),
+      color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft), transform 0.2s var(--ease-soft);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+  .btn svg { flex: none; }
+  .btn, .chip, .eyebrow, .label, .input, .select, .textarea { hyphens: manual; }
+
+  /* Primary CTA: beacon amber with navy label (5.5:1). Never white text on amber. */
+  .btn-primary {
+    background-color: var(--color-beacon-500);
+    color: var(--color-navy-900);
+    box-shadow: var(--shadow-beacon);
+  }
+  .btn-primary:hover { background-color: var(--color-beacon-300); }
+
+  .btn-dark { background-color: var(--color-navy-800); color: var(--color-sand-50); }
+  .btn-dark:hover { background-color: var(--color-navy-700); }
+
+  /* Outline adapts to the section tone. */
+  .btn-outline {
+    border-color: color-mix(in srgb, var(--fg-heading) 30%, transparent);
+    color: var(--fg-heading);
+  }
+  .btn-outline:hover {
+    border-color: var(--fg-heading);
+    background-color: color-mix(in srgb, var(--fg-heading) 7%, transparent);
+  }
+
+  .btn-ghost { padding-inline: 0.875rem; color: var(--fg-heading); }
+  .btn-ghost:hover { background-color: color-mix(in srgb, var(--fg-heading) 8%, transparent); }
+
+  .btn-lg { min-height: 3.5rem; padding: 1rem 1.875rem; font-size: 1.0625rem; }
+  .btn-sm { min-height: 2.5rem; padding: 0.5rem 1.125rem; font-size: 0.9375rem; }
+  .btn-block { width: 100%; }
+
+  /* ---- Text link ------------------------------------------------------- */
+  .link {
+    font-weight: 600;
+    color: var(--fg-heading);
+    text-decoration: underline;
+    text-decoration-color: var(--color-beacon-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 0.2s var(--ease-soft);
+  }
+  .link:hover { text-decoration-color: currentColor; }
+
+  /* ---- Card ------------------------------------------------------------ */
+  .card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+  }
+  .tone-navy .card:not(.tone-light) { box-shadow: none; }
+  .tone-navy .card.tone-light { box-shadow: var(--shadow-lift); }
+  /* A card that is itself navy (class="card tone-navy") on a light section. */
+  .card.tone-navy {
+    background-color: var(--color-navy-800);
+    border-color: var(--color-navy-800);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--fg-heading);
+  }
+
+  /* ---- Form controls --------------------------------------------------- */
+  .label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.35;
+    color: var(--color-navy-800);
+  }
+  .input, .select, .textarea {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6875rem 0.9375rem;
+    border: 1.5px solid var(--color-sand-500);
+    border-radius: var(--radius-field);
+    background-color: var(--color-white);
+    color: var(--color-navy-900);
+    font: inherit;
+    font-size: 1rem; /* ≥16px: no iOS zoom on focus */
+    line-height: 1.4;
+    transition: border-color 0.15s var(--ease-soft), box-shadow 0.15s var(--ease-soft);
+  }
+  .textarea { min-height: 7rem; resize: vertical; }
+  .input::placeholder, .textarea::placeholder { color: var(--color-navy-500); opacity: 1; }
+  .input:hover, .select:hover, .textarea:hover { border-color: var(--color-navy-600); }
+  .input:focus-visible, .select:focus-visible, .textarea:focus-visible {
+    outline: 2px solid transparent;
+    border-color: var(--color-navy-800);
+    box-shadow: 0 0 0 4px rgb(242 163 58 / 0.45);
+  }
+  .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .field-hint { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.45; color: var(--color-navy-600); }
+  .field-error { margin-top: 0.375rem; font-size: 0.875rem; font-weight: 600; line-height: 1.45; color: var(--color-danger); }
+
+  /* ---- Long-form content (articles, legal) ----------------------------- */
+  .prose-hb { max-width: var(--container-prose); font-size: 1.125rem; line-height: 1.75; }
+  .prose-hb > * + * { margin-top: 1.25em; }
+  .prose-hb h2 { margin-top: 2.2em; font-size: var(--text-h3); line-height: 1.2; }
+  .prose-hb h3 { margin-top: 1.8em; font-size: var(--text-h4); line-height: 1.3; }
+  .prose-hb h2 + *, .prose-hb h3 + * { margin-top: 0.7em; }
+  .prose-hb a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-beacon-500);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+  .prose-hb a:hover { text-decoration-color: currentColor; }
+  .prose-hb ul, .prose-hb ol { padding-left: 1.4em; }
+  .prose-hb ul { list-style: disc; }
+  .prose-hb ol { list-style: decimal; }
+  .prose-hb li + li { margin-top: 0.45em; }
+  .prose-hb li::marker { color: var(--color-beacon-600); font-weight: 700; }
+  .prose-hb blockquote {
+    padding: 0.25em 0 0.25em 1.25em;
+    border-left: 3px solid var(--color-beacon-500);
+    font-family: var(--font-display);
+    font-size: 1.25em;
+    line-height: 1.45;
+    color: var(--fg-heading);
+  }
+  .prose-hb table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+  .prose-hb th, .prose-hb td { padding: 0.75em 0.9em; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .prose-hb th { font-weight: 700; color: var(--fg-heading); }
+  .prose-hb hr { border: 0; border-top: 1px solid var(--line); margin-block: 2.5em; }
+}
+
+/* Scroll reveal: only hides content once JS has confirmed it can reveal it. */
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready [data-reveal] {
+    opacity: 0;
+    transform: translateY(1rem);
+    transition: opacity 0.7s var(--ease-soft), transform 0.7s var(--ease-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  html.reveal-ready [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cross-document view transitions (progressive enhancement, no JS). */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

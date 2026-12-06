@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Huurbaken">
+  <title>Huurbaken</title>
+  <rect width="64" height="64" rx="14" fill="#1B3C53"/>
+  <rect x="12" y="12" width="10" height="40" rx="2" fill="#F9F3EF"/>
+  <rect x="42" y="12" width="10" height="40" rx="2" fill="#F9F3EF"/>
+  <path d="M17 46 32 31 47 46" fill="none" stroke="#F9F3EF" stroke-width="8"/>
+  <circle cx="32" cy="16" r="5.5" fill="#F2A33A"/>
+</svg>

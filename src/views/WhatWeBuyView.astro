@@ -1,0 +1,226 @@
+---
+import { INTL_LOCALE, type Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import StatGrid from '@/components/ui/StatGrid.astro';
+import { company } from '@/data/company';
+import { photos, type PhotoKey } from '@/data/photos';
+import dict from '@/i18n/pages/what-we-buy';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { serviceSchema, webPageSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+const pagePath = path('whatWeBuy', lang);
+
+const euro = new Intl.NumberFormat(INTL_LOCALE[lang], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const { stats } = company;
+const values: Record<string, string> = {
+  minUnits: String(stats.minUnits),
+  maxUnits: String(stats.maxUnits),
+  minDeal: euro.format(stats.minDealEuro),
+  maxDeal: `${euro.format(stats.maxDealEuro / 1_000_000)}\u00A0${t.million}`,
+  units: String(stats.unitsBought),
+  municipalities: String(stats.municipalities),
+};
+/** Fill `{key}` placeholders in dictionary copy with the company figures. */
+const fill = (text: string) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
+
+const description = fill(t.meta.description);
+
+/** Focal points from the photo registry notes. */
+const focus: Partial<Record<PhotoKey, string>> = {
+  apartments: '70% 50%',
+  rowHouses: '65% 55%',
+  complex: '50% 62%',
+  mixedUse: '45% 55%',
+  dutchCityAerial: '65% 55%',
+};
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={description}
+  routeKey="whatWeBuy"
+  breadcrumbs={[{ name: u.nav.whatWeBuy, path: pagePath }]}
+  jsonLd={[webPageSchema({ lang, path: pagePath, title: t.meta.title, description }), serviceSchema(lang)]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={fill(t.hero.lead)}
+    breadcrumbs={[{ name: u.nav.home, href: href('home', lang) }, { name: u.nav.whatWeBuy }]}
+    photo={photos.facadeDetail}
+    photoPosition="60% 55%"
+  >
+    <a class="btn btn-primary btn-lg" href={href('offer', lang)}>
+      {u.cta.offer}
+      <Icon name="arrow-right" size={20} />
+    </a>
+    <a class="link inline-flex min-h-11 items-center" href={href('howItWorks', lang)}>{t.hero.secondary}</a>
+  </PageHero>
+
+  <Section tone="white" ariaLabelledby="types-title">
+    <div class="grid items-end gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <SectionHeading id="types-title" eyebrow={t.types.eyebrow} title={t.types.title} lead={t.types.lead} />
+      </div>
+      <div class="lg:col-span-6">
+        <Callout lang={lang}><p>{fill(t.answer)}</p></Callout>
+      </div>
+    </div>
+
+    <ul class="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-6">
+      {
+        t.types.items.map((item, i) => {
+          const large = i < 2;
+          const last = i === t.types.items.length - 1;
+          return (
+            <li
+              class:list={['flex', large ? 'lg:col-span-3' : 'lg:col-span-2', last && 'md:max-lg:col-span-2']}
+              data-reveal
+              style={`--reveal-delay:${(large ? i : i - 2) * 100}ms`}
+            >
+              <article class:list={['card flex w-full flex-col overflow-hidden', last && 'md:max-lg:flex-row']}>
+                <Photo
+                  photo={photos[item.photo]}
+                  lang={lang}
+                  sizes={
+                    large
+                      ? '(min-width: 1280px) 584px, (min-width: 768px) 46vw, 92vw'
+                      : '(min-width: 1280px) 382px, (min-width: 1024px) 30vw, (min-width: 768px) 46vw, 92vw'
+                  }
+                  widths={[480, 768, 1080]}
+                  aspect={large ? '16/9' : '3/2'}
+                  position={focus[item.photo]}
+                  rounded={false}
+                  class={last ? 'md:max-lg:w-1/2 md:max-lg:flex-none md:max-lg:self-stretch' : undefined}
+                />
+                <div class="flex flex-1 flex-col p-6 sm:p-8">
+                  <h3 class="text-h3 hyphens-auto break-words">{item.title}</h3>
+                  <p class="text-muted mt-3">{fill(item.text)}</p>
+                  <p class="border-line mt-auto border-t pt-5 text-sm">
+                    <span class="text-heading block font-semibold">{t.types.exampleLabel}</span>
+                    <span class="text-muted mt-1 block">{item.example}</span>
+                  </p>
+                </div>
+              </article>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </Section>
+
+  <Section tone="navy" ariaLabelledby="criteria-title">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <SectionHeading id="criteria-title" eyebrow={t.criteria.eyebrow} title={t.criteria.title} lead={t.criteria.lead} />
+      </div>
+      <dl class="border-line border-b lg:col-span-7" data-reveal>
+        {
+          t.criteria.rows.map((row) => (
+            <div class="border-line grid gap-x-8 gap-y-1 border-t py-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+              <dt class="text-muted sm:pt-1">{row.label}</dt>
+              <dd>
+                <span class="font-display text-h4 text-heading block">{fill(row.value)}</span>
+                {row.note && <span class="text-muted mt-1 block">{row.note}</span>}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </Section>
+
+  <Section ariaLabelledby="excluded-title">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <SectionHeading id="excluded-title" eyebrow={t.excluded.eyebrow} title={t.excluded.title} lead={t.excluded.lead} />
+      </div>
+      <ul class="card px-6 py-2 sm:px-8 lg:col-span-7" data-reveal>
+        {
+          t.excluded.items.map((item) => (
+            <li class="border-line grid grid-cols-[1.75rem_minmax(0,1fr)] gap-4 border-b py-6 last:border-b-0">
+              <span class="bg-sand-100 text-navy-600 mt-0.5 inline-flex size-7 items-center justify-center rounded-full">
+                <Icon name="close" size={14} />
+              </span>
+              <div>
+                <h3 class="text-h4 hyphens-auto break-words">{item.title}</h3>
+                <p class="text-muted mt-1.5">{item.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <Section tone="sand" ariaLabelledby="situations-title">
+    <SectionHeading
+      id="situations-title"
+      eyebrow={t.situations.eyebrow}
+      title={t.situations.title}
+      lead={t.situations.lead}
+    />
+    <ul class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        t.situations.items.map((item, i) => (
+          <li class="flex" data-reveal style={`--reveal-delay:${(i % 3) * 80}ms`}>
+            <FeatureCard icon={item.icon} title={item.title} text={item.text} class="w-full" />
+          </li>
+        ))
+      }
+      <li class="flex" data-reveal style="--reveal-delay:160ms">
+        <div class="card tone-navy flex w-full flex-col p-6 sm:p-8">
+          <h3 class="text-h4">{t.situations.cta.title}</h3>
+          <p class="text-muted mt-2.5">{t.situations.cta.text}</p>
+          <p class="mt-auto pt-7">
+            <a class="btn btn-primary" href={href('offer', lang)}>
+              {u.cta.offer}
+              <Icon name="arrow-right" size={18} />
+            </a>
+          </p>
+        </div>
+      </li>
+    </ul>
+  </Section>
+
+  <Section ariaLabelledby="where-title">
+    <div class="grid items-center gap-x-16 gap-y-12 lg:grid-cols-12">
+      <div class="lg:col-span-5" data-reveal>
+        <Photo
+          photo={photos.bikesStreet}
+          lang={lang}
+          sizes="(min-width: 1280px) 470px, (min-width: 1024px) 38vw, 92vw"
+          aspect="4/3"
+        />
+      </div>
+      <div class="lg:col-span-7">
+        <SectionHeading id="where-title" eyebrow={t.where.eyebrow} title={t.where.title} lead={fill(t.where.lead)} />
+        <p class="text-fg mt-5 max-w-[44rem]">{t.where.text}</p>
+        <StatGrid
+          class="mt-10"
+          columns={3}
+          stats={t.where.stats.map((stat) => ({ value: fill(stat.value), label: stat.label, note: stat.note }))}
+        />
+      </div>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} title={t.cta.title} text={t.cta.text} />
+</BaseLayout>

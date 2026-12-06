@@ -1,0 +1,209 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import Steps from '@/components/ui/Steps.astro';
+import { photos } from '@/data/photos';
+import dict from '@/i18n/pages/how-it-works';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { faqSchema, howToSchema, webPageSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+const pagePath = path('howItWorks', lang);
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="howItWorks"
+  breadcrumbs={[{ name: u.nav.howItWorks, path: pagePath }]}
+  jsonLd={[
+    webPageSchema({ lang, path: pagePath, title: t.meta.title, description: t.meta.description }),
+    howToSchema({
+      name: t.steps.schemaName,
+      description: t.answer,
+      steps: t.steps.items.map((step) => ({ name: step.title, text: step.text })),
+      totalTime: 'P6W',
+    }),
+    faqSchema(t.faq.items),
+  ]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: u.nav.home, href: href('home', lang) }, { name: u.nav.howItWorks }]}
+    photo={photos.signing}
+    photoPosition="75% 30%"
+  >
+    <a class="btn btn-primary btn-lg" href={href('offer', lang)}>
+      {u.cta.offer}
+      <Icon name="arrow-right" size={20} />
+    </a>
+    <a class="link inline-flex min-h-11 items-center" href={href('faq', lang)}>{t.hero.secondary}</a>
+  </PageHero>
+
+  <Section tone="white" ariaLabelledby="steps-title">
+    <div class="grid gap-x-16 gap-y-12 lg:grid-cols-12">
+      <div class="lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
+        <SectionHeading id="steps-title" eyebrow={t.steps.eyebrow} title={t.steps.title} lead={t.steps.lead} />
+        <Callout lang={lang} class="mt-10"><p>{t.answer}</p></Callout>
+      </div>
+      <div class="lg:col-span-7" data-reveal>
+        <Steps steps={t.steps.items} />
+      </div>
+    </div>
+  </Section>
+
+  <Section ariaLabelledby="documents-title">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <SectionHeading id="documents-title" eyebrow={t.documents.eyebrow} title={t.documents.title} lead={t.documents.lead} />
+      </div>
+      <div class="lg:col-span-8">
+        <div class="grid gap-6 md:grid-cols-2">
+          {
+            t.documents.groups.map((group, i) => (
+              <div class="card p-6 sm:p-8" data-reveal style={`--reveal-delay:${i * 120}ms`}>
+                <p class="chip">{group.label}</p>
+                <h3 class="text-h4 mt-4 hyphens-auto break-words">{group.title}</h3>
+                <CheckList items={group.items} class="mt-6" />
+              </div>
+            ))
+          }
+        </div>
+        <p class="border-beacon-500 text-fg mt-8 max-w-[44rem] border-l-2 pl-5" data-reveal>{t.documents.note}</p>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="costs-title">
+    <div class="grid items-start gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <SectionHeading id="costs-title" eyebrow={t.costs.eyebrow} title={t.costs.title} lead={t.costs.lead} />
+        <p class="text-fg mt-6 max-w-[40rem]">{t.costs.term}</p>
+      </div>
+      <div class="card overflow-hidden lg:col-span-6" data-reveal>
+        <table class="w-full table-fixed text-left">
+          <caption class="font-display text-h4 text-heading px-5 pt-6 pb-5 text-left text-balance sm:px-8 sm:pt-8">
+            {t.costs.table.caption}
+          </caption>
+          <thead>
+            <tr class="border-line bg-sand-50 text-muted border-y text-sm">
+              <th scope="col" class="px-5 py-3 font-semibold sm:px-8">{t.costs.table.colItem}</th>
+              <th scope="col" class="w-[46%] py-3 pr-5 pl-2 font-semibold min-[380px]:w-[40%] sm:w-[42%] sm:px-8">{t.costs.table.colPayer}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              t.costs.table.rows.map((row) => (
+                <tr class="border-line border-b last:border-b-0">
+                  <th scope="row" class="px-5 py-4 align-top font-normal sm:px-8">
+                    <span class="text-heading block font-semibold break-words hyphens-manual">{row.item}</span>
+                    {row.note && <span class="text-muted mt-1 block text-sm">{row.note}</span>}
+                  </th>
+                  <td class="py-4 pr-5 pl-2 align-top sm:px-8">
+                    {row.payer === 'Huurbaken' ? (
+                      <span class="text-heading inline-flex items-center gap-2 font-semibold">
+                        <span class="bg-beacon-500 size-2 flex-none rounded-full" aria-hidden="true" />
+                        {row.payer}
+                      </span>
+                    ) : (
+                      <span class:list={[row.seller ? 'text-heading font-semibold' : 'text-muted']}>{row.payer}</span>
+                    )}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="sand" ariaLabelledby="valuation-title">
+    <SectionHeading id="valuation-title" eyebrow={t.valuation.eyebrow} title={t.valuation.title} lead={t.valuation.lead} />
+    <ul class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        t.valuation.factors.map((factor, i) => (
+          <li class="flex" data-reveal style={`--reveal-delay:${i * 80}ms`}>
+            <FeatureCard icon={factor.icon} title={factor.title} text={factor.text} class="w-full" />
+          </li>
+        ))
+      }
+    </ul>
+    <p class="text-fg mt-10">
+      {t.valuation.linkIntro}{' '}
+      <a class="link" href={href('insights', lang)}>{t.valuation.link}</a>
+    </p>
+  </Section>
+
+  <Section tone="navy" ariaLabelledby="tenants-title">
+    <div class="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2">
+      <div>
+        <SectionHeading id="tenants-title" eyebrow={t.tenants.eyebrow} title={t.tenants.title} lead={t.tenants.lead} />
+        <CheckList items={t.tenants.points} class="mt-8" />
+        <p class="mt-9">
+          <a class="link inline-block py-2" href={href('tenants', lang)}>
+            {t.tenants.link}&#8288;<Icon name="arrow-right" size={18} class="ml-2 inline-block align-[-0.2em]" />
+          </a>
+        </p>
+      </div>
+      <div data-reveal>
+        <Photo
+          photo={photos.tenantLiving}
+          lang={lang}
+          sizes="(min-width: 1280px) 560px, (min-width: 1024px) 45vw, 92vw"
+          aspect="4/3"
+          position="50% 60%"
+        />
+      </div>
+    </div>
+  </Section>
+
+  <Section ariaLabelledby="rethink-title">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <SectionHeading id="rethink-title" eyebrow={t.rethink.eyebrow} title={t.rethink.title} lead={t.rethink.lead} />
+      </div>
+      <div class="card p-6 sm:p-8 lg:col-span-5 lg:self-center" data-reveal>
+        <CheckList items={t.rethink.points} />
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="faq-title">
+    <div class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <SectionHeading id="faq-title" eyebrow={t.faq.eyebrow} title={t.faq.title} lead={t.faq.lead}>
+          <a class="link inline-flex min-h-11 items-center gap-2" href={href('faq', lang)}>
+            {t.faq.more}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </SectionHeading>
+      </div>
+      <div class="lg:col-span-8" data-reveal>
+        <FaqList items={t.faq.items} openFirst name="faq-how-it-works" />
+      </div>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} title={t.cta.title} text={t.cta.text} />
+</BaseLayout>

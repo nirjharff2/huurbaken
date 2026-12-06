@@ -35,8 +35,8 @@ function isTouched(form: HTMLFormElement): boolean {
 function initLeadForm(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>('form');
   if (!form || root.dataset.enhanced) return;
-  // The inline guard already gave up waiting and the visitor is using the plain form: leave it alone.
-  if ('lfFallback' in root.dataset && isTouched(form)) return;
+  // The inline guard already handed out the plain form and the visitor is using it: leave it alone.
+  if (root.dataset.lfFallback === 'user' || ('lfFallback' in root.dataset && isTouched(form))) return;
 
   const wiring = new AbortController();
   try {

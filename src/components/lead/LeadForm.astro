@@ -449,15 +449,18 @@ const legendClass = [
 </style>
 
 <script is:inline>
-  // Guard: the wizard layout above is painted before the module script has run. If that script never
-  // initialises a form (failed request, runtime error, very slow network), hand the plain POST form back.
-  // Module scripts run before DOMContentLoaded, so a form without [data-enhanced] by then was not initialised.
+  // Guard: the wizard layout above is painted before the module script has run. A form that script never
+  // initialises must not stay a dead step 1, so the plain POST form is handed back:
+  // - at DOMContentLoaded or on a failed script request: module scripts run before DOMContentLoaded, so a
+  //   form without [data-enhanced] by then was not initialised (failed request, runtime error);
+  // - while the script is merely still on its way: only when the visitor tries to go on ("next" or Enter).
+  //   No timer: reverting a form whose script is just late would shift the layout twice.
   (function () {
     if (window.__leadFormGuard) return;
     window.__leadFormGuard = true;
     var doc = document;
     function revert() {
-      doc.querySelectorAll('[data-lead-form]:not([data-enhanced])').forEach(function (root) {
+      doc.querySelectorAll('[data-lead-form]:not([data-enhanced], [data-lf-fallback])').forEach(function (root) {
         root.setAttribute('data-lf-fallback', '');
       });
     }
@@ -466,7 +469,20 @@ const legendClass = [
       else revert();
     }
     check();
-    setTimeout(revert, 3000);
+    // "user": the visitor is now working in the plain form, a late script leaves it alone.
+    function onIntent(event) {
+      var target = event.target;
+      var root = target && target.closest && target.closest('[data-lead-form]');
+      if (!root || root.hasAttribute('data-enhanced') || root.hasAttribute('data-lf-fallback')) return;
+      var viaNext = event.type === 'click';
+      if (viaNext && !target.closest('[data-lf-next]')) return;
+      root.setAttribute('data-lf-fallback', 'user');
+      var legend = root.querySelector('[data-lf-step] ~ [data-lf-step] [data-lf-legend]');
+      if (viaNext && legend) legend.focus();
+    }
+    doc.addEventListener('click', onIntent, true);
+    // Enter in a field: native validation meets the required fields of the hidden step ("invalid" does not bubble).
+    doc.addEventListener('invalid', onIntent, true);
     // A failed script request does not bubble; catch it in the capture phase.
     window.addEventListener(
       'error',

@@ -33,6 +33,7 @@ const primary = PRIMARY_NAV.map((key) => ({ key, label: t.nav[key], url: href(ke
 const secondary = SECONDARY_NAV.map((key) => ({ key, label: t.nav[key], url: href(key, lang), current: currentState(key) }));
 ---
 
+<div class="hb-scroll-sentinel" aria-hidden="true" data-scroll-sentinel></div>
 <header class="hb-header" data-site-header>
   <div class="container-x flex h-16 items-center gap-2 sm:gap-3 lg:h-[4.5rem]">
     <a href={href('home', lang)} class="hb-header-logo" aria-label={t.a11y.homeLink}>
@@ -150,11 +151,13 @@ const secondary = SECONDARY_NAV.map((key) => ({ key, label: t.nav[key], url: hre
 </dialog>
 
 <script>
+  // Scrolled state without layout reads: an 8px sentinel at the very top leaves the viewport.
   const header = document.querySelector<HTMLElement>('[data-site-header]');
-  if (header) {
-    const onScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+  const sentinel = document.querySelector<HTMLElement>('[data-scroll-sentinel]');
+  if (header && sentinel && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      header.toggleAttribute('data-scrolled', !entries[entries.length - 1].isIntersecting);
+    }).observe(sentinel);
   }
 
   const menu = document.querySelector<HTMLDialogElement>('[data-site-menu]');
@@ -190,6 +193,16 @@ const secondary = SECONDARY_NAV.map((key) => ({ key, label: t.nav[key], url: hre
 </script>
 
 <style>
+  .hb-scroll-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 8px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
   .hb-header {
     position: sticky;
     top: 0;

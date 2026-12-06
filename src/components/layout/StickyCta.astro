@@ -16,6 +16,7 @@ const { lang } = Astro.props;
 const t = ui[lang];
 ---
 
+<div class="hb-sticky-sentinel" aria-hidden="true" data-sticky-sentinel></div>
 <aside class="hb-sticky" aria-label={t.a11y.stickyCta} data-sticky-cta inert>
   <a href={href('offer', lang)} class="btn btn-primary flex-1">{t.cta.offer}</a>
   <a href={company.phone.href} class="hb-sticky-phone" aria-label={`${t.cta.callAria}: ${company.phone.display}`}>
@@ -26,40 +27,25 @@ const t = ui[lang];
 </aside>
 
 <script>
+  // No scroll listener and no layout reads: the bar shows when none of the "blockers" is on screen.
+  // Blockers: the top 60% of the first viewport (sentinel), every lead form and the footer.
   const bar = document.querySelector<HTMLElement>('[data-sticky-cta]');
-  if (bar && 'IntersectionObserver' in window) {
+  const sentinel = document.querySelector<HTMLElement>('[data-sticky-sentinel]');
+  if (bar && sentinel && 'IntersectionObserver' in window) {
     const root = document.documentElement;
-    const blocking = new Set<Element>();
-    const mobile = window.matchMedia('(max-width: 47.99rem)');
-    let scheduled = false;
-
-    const update = () => {
-      scheduled = false;
-      const show = mobile.matches && window.scrollY > window.innerHeight * 0.6 && blocking.size === 0;
-      if (show === root.classList.contains('has-sticky-cta')) return;
-      root.classList.toggle('has-sticky-cta', show);
-      bar.toggleAttribute('data-visible', show);
-      bar.inert = !show;
-    };
-    const schedule = () => {
-      if (scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(update);
-    };
-
+    const blocking = new Set<Element>([sentinel]);
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) blocking.add(entry.target);
         else blocking.delete(entry.target);
       }
-      schedule();
+      const show = blocking.size === 0;
+      root.classList.toggle('has-sticky-cta', show);
+      bar.toggleAttribute('data-visible', show);
+      bar.inert = !show;
     });
+    observer.observe(sentinel);
     document.querySelectorAll('[data-lead-form], [data-site-footer]').forEach((element) => observer.observe(element));
-
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    mobile.addEventListener('change', schedule);
-    schedule();
   }
 </script>
 
@@ -101,9 +87,21 @@ const t = ui[lang];
   }
   .hb-sticky-phone:hover { border-color: var(--color-navy-800); }
 
-  /* Keep focused elements and the page end clear of the bar while it is visible. */
-  :global(html.has-sticky-cta) { scroll-padding-bottom: 5.5rem; }
-  :global(html.has-sticky-cta body) { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
+  .hb-sticky-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 60vh;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  /* Keep focused elements and the page end clear of the bar while it is visible (bar exists < md only). */
+  @media (max-width: 47.99rem) {
+    :global(html.has-sticky-cta) { scroll-padding-bottom: 5.5rem; }
+    :global(html.has-sticky-cta body) { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
+  }
   @media (min-width: 48rem), print {
     .hb-sticky { display: none; }
   }

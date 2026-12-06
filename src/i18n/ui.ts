@@ -46,9 +46,10 @@ const nl = {
     menu: 'Menu',
     close: 'Sluiten',
     langSwitch: 'Taal kiezen',
-    langCurrent: 'Huidige taal: Nederlands',
-    /** Label on the link to the OTHER language, written in that language. */
-    langSwitchTo: 'Switch to English',
+    /** Visually hidden suffixes after the visible code: "NL, huidige taal: Nederlands". */
+    langCurrent: 'huidige taal: Nederlands',
+    /** Suffix on the link to the OTHER language, written in that language: "EN, switch to English". */
+    langSwitchTo: 'switch to English',
     stickyCta: 'Snel contact',
     externalLink: 'opent in een nieuw tabblad',
   },
@@ -121,8 +122,8 @@ const en: typeof nl = {
     menu: 'Menu',
     close: 'Close',
     langSwitch: 'Choose language',
-    langCurrent: 'Current language: English',
-    langSwitchTo: 'Wissel naar Nederlands',
+    langCurrent: 'current language: English',
+    langSwitchTo: 'wissel naar Nederlands',
     stickyCta: 'Quick contact',
     externalLink: 'opens in a new tab',
   },

@@ -22,8 +22,8 @@ const t = ui[lang].a11y;
   {
     LANGS.map((code) =>
       code === lang ? (
-        <span class="hb-lang-item is-current" aria-current="true" aria-label={t.langCurrent}>
-          {code.toUpperCase()}
+        <span class="hb-lang-item is-current" aria-current="true">
+          {code.toUpperCase()}<span class="sr-only">, {t.langCurrent}</span>
         </span>
       ) : (
         <a
@@ -31,11 +31,9 @@ const t = ui[lang].a11y;
           href={withBase(alternates[code] ?? path('home', code))}
           hreflang={HTML_LANG[code]}
           lang={HTML_LANG[code]}
-          aria-label={t.langSwitchTo}
-          title={t.langSwitchTo}
           data-astro-prefetch
         >
-          {code.toUpperCase()}
+          {code.toUpperCase()}<span class="sr-only">, {t.langSwitchTo}</span>
         </a>
       ),
     )

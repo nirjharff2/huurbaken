@@ -1,0 +1,221 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { faqSchema, webPageSchema } from '@/lib/schema';
+import { company } from '@/data/company';
+import { photos } from '@/data/photos';
+import dict from '@/i18n/pages/tenants';
+import Avatar from '@/components/ui/Avatar.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon, { type IconName } from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const pagePath = path('tenants', lang);
+
+const tenantContact = company.team.find((person) => person.initials === 'SW') ?? company.team[company.team.length - 1];
+const contactLead = t.contact.lead.replace('{name}', tenantContact.name);
+const viewingIcons: IconName[] = ['calendar', 'clock', 'eye-off'];
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="tenants"
+  hideStickyCta
+  breadcrumbs={[{ name: ui[lang].nav.tenants, path: pagePath }]}
+  jsonLd={[
+    webPageSchema({ lang, path: pagePath, title: t.meta.title, description: t.meta.description, type: 'WebPage' }),
+    faqSchema(t.faq.items),
+  ]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: ui[lang].nav.home, href: href('home', lang) }, { name: ui[lang].nav.tenants }]}
+    photo={photos.tenantLiving}
+    photoPosition="50% 60%"
+  >
+    <a class="btn btn-primary btn-lg" href={href('contact', lang)}>{t.hero.cta}</a>
+    <a class="btn btn-ghost btn-lg" href="#faq">
+      {t.hero.faqLink}
+      <Icon name="arrow-right" size={20} />
+    </a>
+  </PageHero>
+
+  <Section tone="white">
+    <Callout lang={lang}><p set:html={t.answer.text} /></Callout>
+
+    <div class="mt-12 grid gap-6 lg:mt-16 lg:grid-cols-2">
+      <section class="card flex flex-col p-6 sm:p-9" aria-labelledby="same-title" data-reveal>
+        <h2 id="same-title" class="text-h3 hyphens-auto break-words">{t.same.title}</h2>
+        <p class="text-muted mt-3 max-w-[34rem]">{t.same.intro}</p>
+        <CheckList items={t.same.items} class="mt-7 mb-8" />
+        <p class="text-muted border-line mt-auto flex items-start gap-2.5 border-t pt-5 text-sm">
+          <span class="text-beacon-700 flex-none"><Icon name="scale" size={18} /></span>
+          {t.same.note}
+        </p>
+      </section>
+
+      <section class="card bg-sand-50 p-6 sm:p-9" aria-labelledby="changes-title" data-reveal style="--reveal-delay:100ms">
+        <h2 id="changes-title" class="text-h3 hyphens-auto break-words">{t.changes.title}</h2>
+        <p class="text-muted mt-3 max-w-[34rem]">{t.changes.intro}</p>
+        <ol class="mt-7 space-y-5">
+          {
+            t.changes.items.map((item, index) => (
+              <li class="flex gap-4">
+                <span
+                  class="border-line text-heading bg-white flex h-8 w-8 flex-none items-center justify-center rounded-full border text-sm font-semibold"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <p class="min-w-0">
+                  <strong class="text-heading block font-semibold">{item.title}</strong>
+                  <span class="text-muted mt-1 block">{item.text}</span>
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+    </div>
+  </Section>
+
+  <Section tone="cream" ariaLabelledby="law-title">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-5" data-reveal>
+        <SectionHeading id="law-title" eyebrow={t.law.eyebrow} title={t.law.title} />
+        <dl class="border-line mt-9 max-w-[26rem] border-t pt-6">
+          <dt>
+            <span class="text-muted block text-sm font-semibold tracking-wide uppercase">{t.law.termLabel}</span>
+            <span class="font-display text-heading mt-1.5 block text-h4 italic" lang="nl">{t.law.term}</span>
+          </dt>
+          <dd class="text-muted mt-2.5">{t.law.definition}</dd>
+          <dd class="text-heading mt-3 flex items-center gap-2 text-sm font-semibold">
+            <Icon name="scale" size={18} />
+            {t.law.source}
+          </dd>
+        </dl>
+      </div>
+      <div class="max-w-[40rem] space-y-5 lg:col-span-7 lg:pt-2" data-reveal>
+        {t.law.paragraphs.map((paragraph, index) => <p class:list={[index === 0 && 'text-lead text-heading']}>{paragraph}</p>)}
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="viewing-title">
+    <SectionHeading id="viewing-title" eyebrow={t.viewing.eyebrow} title={t.viewing.title} lead={t.viewing.lead} />
+    <ul class="mt-12 grid gap-6 lg:grid-cols-3">
+      {
+        t.viewing.points.map((point, index) => (
+          <li class="flex" data-reveal style={`--reveal-delay:${index * 80}ms`}>
+            <FeatureCard icon={viewingIcons[index]} title={point.title} text={point.text} class="w-full" />
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section tone="navy" id="contact" ariaLabelledby="contact-title">
+    <div class="grid gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
+      <div class="lg:col-span-7" data-reveal>
+        <SectionHeading id="contact-title" eyebrow={t.contact.eyebrow} title={t.contact.title} lead={contactLead} />
+        <h3 class="text-heading font-sans mt-10 text-base font-semibold">{t.contact.topicsLabel}</h3>
+        <CheckList items={t.contact.topics} marker="beacon" class="mt-4" />
+      </div>
+
+      <div class="card tone-light bg-white p-6 sm:p-8 lg:col-span-5" data-reveal style="--reveal-delay:100ms">
+        <div class="flex items-center gap-4">
+          <Avatar initials={tenantContact.initials} size="lg" />
+          <p class="min-w-0">
+            <strong class="font-display text-heading block text-h4 font-[540]">{tenantContact.name}</strong>
+            <span class="text-muted block">{tenantContact.role[lang]}</span>
+          </p>
+        </div>
+        <dl class="border-line mt-7 divide-y divide-(--line) border-t">
+          <div class="flex items-start gap-3.5 py-4">
+            <span class="text-beacon-700 mt-0.5 flex-none"><Icon name="phone" size={20} /></span>
+            <div class="min-w-0">
+              <dt class="text-muted text-sm">{t.contact.phone}</dt>
+              <dd><a class="link inline-block py-2" href={company.phone.href}>{company.phone.display}</a></dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3.5 py-4">
+            <span class="text-beacon-700 mt-0.5 flex-none"><Icon name="mail" size={20} /></span>
+            <div class="min-w-0">
+              <dt class="text-muted text-sm">{t.contact.email}</dt>
+              <dd><a class="link inline-block py-2 break-all" href={`mailto:${company.email}`}>{company.email}</a></dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3.5 py-4">
+            <span class="text-beacon-700 mt-0.5 flex-none"><Icon name="clock" size={20} /></span>
+            <div class="min-w-0">
+              <dt class="text-muted text-sm">{t.contact.hours}</dt>
+              <dd class="text-heading py-1 font-semibold">{company.hours[lang]}</dd>
+            </div>
+          </div>
+        </dl>
+        <p class="text-muted border-line flex items-center gap-2.5 border-t pt-5 text-sm">
+          <span class="bg-beacon-500 h-2 w-2 flex-none rounded-full" aria-hidden="true"></span>
+          {t.contact.reply}
+        </p>
+      </div>
+    </div>
+
+    <Callout lang={lang} title={t.contact.safetyTitle} class="mt-12 lg:mt-16">
+      <p>{t.contact.safety}</p>
+    </Callout>
+  </Section>
+
+  <Section tone="cream" id="faq" ariaLabelledby="faq-title">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-4" data-reveal>
+        <SectionHeading id="faq-title" eyebrow={t.faq.eyebrow} title={t.faq.title} lead={t.faq.lead}>
+          <a class="btn btn-outline" href={href('contact', lang)}>{t.hero.cta}</a>
+        </SectionHeading>
+      </div>
+      <div class="lg:col-span-8" data-reveal>
+        <FaqList items={t.faq.items} openFirst name="faq-tenants" />
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="owner-title">
+    <div
+      class="border-line bg-sand-50 flex flex-col gap-7 rounded-(--radius-card) border p-6 sm:p-9 lg:flex-row lg:items-center lg:justify-between lg:gap-12"
+      data-reveal
+    >
+      <div class="flex gap-5">
+        <span class="bg-beacon-100 text-navy-900 hidden h-12 w-12 flex-none items-center justify-center rounded-full sm:flex">
+          <Icon name="key" size={24} />
+        </span>
+        <div class="max-w-[40rem]">
+          <h2 id="owner-title" class="text-h3 hyphens-auto break-words">{t.owner.title}</h2>
+          <p class="text-muted mt-3">{t.owner.text}</p>
+        </div>
+      </div>
+      <a class="btn btn-primary flex-none self-start lg:self-center" href={href('offer', lang)}>
+        {ui[lang].cta.offer}
+        <Icon name="arrow-right" size={20} />
+      </a>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} title={t.cta.title} text={t.cta.text} primaryLabel={t.cta.primary} primaryHref={href('contact', lang)} />
+</BaseLayout>

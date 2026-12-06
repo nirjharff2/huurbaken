@@ -50,7 +50,7 @@ const team = company.team.map((person) => ({ ...person, bio: t.team.bios[person.
 const offices = [
   { label: t.offices.hq, icon: 'building', ...company.hq },
   { label: t.offices.nlOffice, icon: 'map-pin', ...company.nlOffice },
-] satisfies { icon: IconName }[];
+] satisfies { icon: IconName; [key: string]: unknown }[];
 /** Endonyms: each language is named in itself. */
 const languageNames: Record<(typeof company.languages)[number], string> = { nl: 'Nederlands', de: 'Deutsch', en: 'English' };
 ---

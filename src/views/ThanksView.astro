@@ -1,0 +1,81 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BeaconRings from '@/components/ui/BeaconRings.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Section from '@/components/ui/Section.astro';
+import Steps from '@/components/ui/Steps.astro';
+import { company } from '@/data/company';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/thanks';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+
+const cards = [
+  { ...t.meanwhile.cards.howItWorks, icon: 'compass', href: href('howItWorks', lang) },
+  { ...t.meanwhile.cards.tenants, icon: 'key', href: href('tenants', lang) },
+  { ...t.meanwhile.cards.insights, icon: 'document', href: href('insights', lang) },
+] as const;
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="thanks"
+  noindex
+  hideStickyCta
+  jsonLd={[webPageSchema({ lang, path: path('thanks', lang), title: t.meta.title, description: t.meta.description })]}
+>
+  <header class="container-x pt-10 pb-16 text-center lg:pt-14 lg:pb-24">
+    <BeaconRings class="text-navy-600 mx-auto w-36 lg:w-44" />
+    <p class="eyebrow mt-6">{t.hero.eyebrow}</p>
+    <h1 class="text-h1 mx-auto mt-5 max-w-[48rem] text-balance">{t.hero.title}</h1>
+    <p class="text-lead text-muted mx-auto mt-6 max-w-[36rem]">{t.hero.lead}</p>
+  </header>
+
+  <Section tone="white" ariaLabelledby="thanks-steps-title">
+    <h2 id="thanks-steps-title" class="text-h2 lg:text-center">{t.steps.title}</h2>
+    <Steps steps={t.steps.items} orientation="horizontal" class="mt-10 lg:mt-14" />
+  </Section>
+
+  <Section ariaLabelledby="thanks-meanwhile-title">
+    <div class="max-w-[44rem]" data-reveal>
+      <h2 id="thanks-meanwhile-title" class="text-h2">{t.meanwhile.title}</h2>
+      <p class="text-lead text-muted mt-5">{t.meanwhile.lead}</p>
+    </div>
+    <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:mt-12 lg:grid-cols-3">
+      {
+        cards.map((card, i) => (
+          <li class:list={[i === 2 && 'md:max-lg:col-span-2']} data-reveal style={`--reveal-delay:${i * 80}ms`}>
+            <FeatureCard icon={card.icon} title={card.title} text={card.text} href={card.href} linkLabel={card.linkLabel} />
+          </li>
+        ))
+      }
+    </ul>
+    <div class="border-line mt-12 flex flex-col gap-5 border-t pt-8 sm:flex-row sm:items-center sm:justify-between" data-reveal>
+      <div class="text-muted min-w-0">
+        <p class="flex flex-wrap items-center gap-x-1.5">
+          <span>{t.meanwhile.urgent}</span>
+          <a class="link inline-flex min-h-11 items-center whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a>
+        </p>
+        <p class="flex items-center gap-2 text-sm">
+          <Icon name="clock" size={18} />
+          {company.hours[lang]}
+        </p>
+      </div>
+      <a class="btn btn-outline self-start sm:flex-none sm:self-auto sm:whitespace-nowrap" href={href('home', lang)}>
+        {u.cta.backHome}
+        <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+  </Section>
+</BaseLayout>

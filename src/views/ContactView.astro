@@ -1,0 +1,170 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Avatar from '@/components/ui/Avatar.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { company } from '@/data/company';
+import { photos } from '@/data/photos';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/contact';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+const mailto = `mailto:${company.email}`;
+const member = (initials: string) => company.team.find((person) => person.initials === initials)!;
+
+const people = [
+  {
+    ...t.who.owners,
+    person: member('MD'),
+    primary: { label: u.cta.offer, href: href('offer', lang) },
+  },
+  {
+    ...t.who.tenants,
+    person: member('SW'),
+    primary: { label: t.who.tenants.linkLabel, href: href('tenants', lang) },
+  },
+];
+
+const offices = [
+  { label: t.offices.nlOffice, name: company.name, address: company.nlOffice },
+  { label: t.offices.hq, name: company.legalName, address: company.hq },
+];
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="contact"
+  breadcrumbs={[{ name: u.nav.contact, path: path('contact', lang) }]}
+  jsonLd={[
+    webPageSchema({
+      lang,
+      path: path('contact', lang),
+      title: t.meta.title,
+      description: t.meta.description,
+      type: 'ContactPage',
+    }),
+  ]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: u.nav.home, href: href('home', lang) }, { name: u.nav.contact }]}
+    photo={photos.conversation}
+  >
+    <a class="btn btn-primary btn-lg" href={href('offer', lang)}>
+      {u.cta.offer}
+      <Icon name="arrow-right" size={20} />
+    </a>
+    <a class="btn btn-outline btn-lg" href={company.phone.href}>
+      <Icon name="phone" size={20} />
+      {company.phone.display}
+    </a>
+  </PageHero>
+
+  <Section tone="sand" ariaLabelledby="contact-channels-title">
+    <SectionHeading id="contact-channels-title" eyebrow={t.channels.eyebrow} title={t.channels.title} lead={t.channels.lead} />
+    <ul class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <li data-reveal>
+        <FeatureCard icon="phone" title={t.channels.call.title} text={t.channels.call.text} href={company.phone.href} linkLabel={company.phone.display}>
+          <p class="text-muted flex items-center gap-2 text-sm">
+            <Icon name="clock" size={18} />
+            {company.hours[lang]}
+          </p>
+        </FeatureCard>
+      </li>
+      <li data-reveal style="--reveal-delay:80ms">
+        <FeatureCard icon="mail" title={t.channels.mail.title} text={t.channels.mail.text} href={mailto} linkLabel={company.email} />
+      </li>
+      <li class="md:max-lg:col-span-2" data-reveal style="--reveal-delay:160ms">
+        <FeatureCard icon="document" title={t.channels.offer.title} text={t.channels.offer.text} href={href('offer', lang)} linkLabel={u.cta.offer} />
+      </li>
+    </ul>
+  </Section>
+
+  <Section ariaLabelledby="contact-who-title">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-4" data-reveal>
+        <SectionHeading id="contact-who-title" eyebrow={t.who.eyebrow} title={t.who.title} lead={t.who.lead} />
+      </div>
+      <ul class="grid gap-6 md:grid-cols-2 lg:col-span-8">
+        {
+          people.map((entry) => (
+            <li data-reveal>
+              <article class="card flex h-full flex-col p-6 sm:p-8">
+                <p class="chip self-start">{entry.label}</p>
+                <div class="mt-6 flex items-center gap-4">
+                  <Avatar initials={entry.person.initials} size="lg" />
+                  <div class="min-w-0">
+                    <h3 class="text-h4 hyphens-auto break-words">{entry.person.name}</h3>
+                    <p class="text-muted mt-0.5 text-sm leading-snug">{entry.person.role[lang]}</p>
+                  </div>
+                </div>
+                <p class="text-muted mt-5 mb-6">{entry.text}</p>
+                <p class="mt-auto flex flex-col items-start gap-1">
+                  <a class="link inline-flex min-h-11 items-center gap-1.5" href={entry.primary.href}>
+                    {entry.primary.label}
+                    <Icon name="arrow-right" size={18} />
+                  </a>
+                  <a class="link inline-flex min-h-11 items-center gap-2" href={mailto}>
+                    <Icon name="mail" size={18} />
+                    {entry.mailLabel}
+                  </a>
+                </p>
+              </article>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="contact-offices-title">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-4" data-reveal>
+        <SectionHeading id="contact-offices-title" eyebrow={t.offices.eyebrow} title={t.offices.title} lead={t.offices.lead} />
+      </div>
+      <div class="lg:col-span-8" data-reveal>
+        <ul class="grid gap-x-10 gap-y-8 md:grid-cols-2">
+          {
+            offices.map((office) => (
+              <li class="border-line border-t pt-7">
+                <span class="bg-beacon-100 text-navy-800 inline-flex size-12 items-center justify-center rounded-[0.875rem]">
+                  <Icon name="map-pin" size={24} />
+                </span>
+                <h3 class="text-h4 mt-5">{office.label}</h3>
+                <address class="text-muted mt-2 not-italic">
+                  <span class="text-fg block font-semibold">{office.name}</span>
+                  <span class="block">{office.address.street}</span>
+                  <span class="block">{office.address.postalCode} {office.address.city[lang]}</span>
+                  <span class="block">{office.address.country[lang]}</span>
+                </address>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="text-muted mt-6 flex max-w-[38rem] items-start gap-2.5">
+          <span class="text-beacon-700 mt-1 flex-none"><Icon name="calendar" size={20} /></span>
+          {t.offices.note}
+        </p>
+      </div>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>

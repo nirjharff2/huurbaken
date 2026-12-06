@@ -1,0 +1,132 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LeadForm from '@/components/lead/LeadForm.astro';
+import RentIndicator from '@/components/lead/RentIndicator.astro';
+import Avatar from '@/components/ui/Avatar.astro';
+import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import Steps from '@/components/ui/Steps.astro';
+import Testimonial from '@/components/ui/Testimonial.astro';
+import { company } from '@/data/company';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { faqSchema, serviceSchema, webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/offer';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+const contactPerson = company.team.find((member) => member.initials === 'MD')!;
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="offer"
+  hideStickyCta
+  breadcrumbs={[{ name: u.nav.offer, path: path('offer', lang) }]}
+  jsonLd={[
+    webPageSchema({ lang, path: path('offer', lang), title: t.meta.title, description: t.meta.description }),
+    serviceSchema(lang),
+    faqSchema(t.faq.items),
+  ]}
+>
+  <header class="container-x pt-1.5 pb-6 lg:pt-2 lg:pb-8">
+    <Breadcrumbs items={[{ name: u.nav.home, href: href('home', lang) }, { name: u.nav.offer }]} lang={lang} />
+    <div class="max-w-[46rem] lg:mt-1">
+      <p class="eyebrow">{t.hero.eyebrow}</p>
+      <h1 class="text-h2 mt-3 hyphens-auto break-words">{t.hero.title}</h1>
+      <p class="text-muted mt-2.5 text-pretty lg:mt-3">{t.hero.lead}</p>
+    </div>
+  </header>
+
+  <div class="container-x grid gap-x-10 gap-y-12 pb-20 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-y-8 lg:pb-28 xl:gap-x-16">
+    <div class="min-w-0 lg:col-span-7">
+      <LeadForm lang={lang} source="offer-page" variant="full" id="formulier" />
+    </div>
+
+    <aside
+      class="grid min-w-0 gap-10 md:grid-cols-2 lg:col-span-5 lg:row-span-2 lg:flex lg:flex-col"
+      aria-label={t.aside.label}
+    >
+      <div>
+        <h2 class="text-h3">{t.aside.nextTitle}</h2>
+        <Steps steps={t.aside.steps} level={3} class="mt-7" />
+        <div class="border-line mt-8 border-t pt-7">
+          <h2 class="text-h4">{t.aside.promisesTitle}</h2>
+          <CheckList items={t.aside.promises} class="mt-4" />
+        </div>
+      </div>
+
+      <div class="lg:sticky lg:top-24">
+        <section class="tone-navy rounded-(--radius-card) p-6 sm:p-8" aria-labelledby="offer-contact-title">
+          <h2 id="offer-contact-title" class="text-h4">{t.aside.contact.title}</h2>
+          <p class="text-muted mt-2">{t.aside.contact.text}</p>
+          <div class="mt-5 flex items-center gap-3.5">
+            <Avatar initials={contactPerson.initials} />
+            <p class="min-w-0 leading-snug">
+              <span class="text-heading block font-[650]">{contactPerson.name}</span>
+              <span class="text-muted block text-sm">{contactPerson.role[lang]}</span>
+            </p>
+          </div>
+          <dl class="border-line mt-6 grid gap-3 border-t pt-5">
+            <div class="flex items-center gap-3">
+              <dt class="text-beacon-300"><Icon name="phone" size={20} title={t.aside.contact.phoneLabel} /></dt>
+              <dd><a class="link inline-flex min-h-11 items-center" href={company.phone.href}>{company.phone.display}</a></dd>
+            </div>
+            <div class="flex items-center gap-3">
+              <dt class="text-beacon-300"><Icon name="mail" size={20} title={t.aside.contact.emailLabel} /></dt>
+              <dd class="min-w-0"><a class="link inline-flex min-h-11 items-center break-all" href={`mailto:${company.email}`}>{company.email}</a></dd>
+            </div>
+            <div class="flex items-center gap-3">
+              <dt class="text-beacon-300"><Icon name="clock" size={20} title={t.aside.contact.hoursLabel} /></dt>
+              <dd class="text-muted py-2">{company.hours[lang]}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </aside>
+
+    <div class="min-w-0 lg:col-span-7 lg:self-start">
+      <Testimonial {...t.aside.testimonial} />
+    </div>
+  </div>
+
+  <Section tone="white">
+    <p class="eyebrow mb-5" data-reveal>{t.indicator.eyebrow}</p>
+    <div data-reveal>
+      <RentIndicator lang={lang} />
+    </div>
+  </Section>
+
+  <Section ariaLabelledby="offer-faq-title">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-5" data-reveal>
+        <SectionHeading id="offer-faq-title" eyebrow={t.faq.eyebrow} title={t.faq.title} lead={t.faq.lead}>
+          <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a class="btn btn-primary" href={href('offer', lang, 'formulier')}>
+              {u.cta.offer}
+              <Icon name="arrow-right" size={18} />
+            </a>
+            <a class="link inline-flex min-h-11 items-center gap-1.5" href={href('faq', lang)}>
+              {t.faq.allLabel}
+              <Icon name="arrow-right" size={18} />
+            </a>
+          </div>
+        </SectionHeading>
+      </div>
+      <div class="min-w-0 lg:col-span-7" data-reveal>
+        <FaqList items={t.faq.items} openFirst headingLevel={3} name="faq-offer" />
+      </div>
+    </div>
+  </Section>
+</BaseLayout>

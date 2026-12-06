@@ -1,0 +1,292 @@
+/**
+ * Progressive enhancement for LeadForm.astro: two-step wizard, inline validation,
+ * fetch submit with timeout, spam traps and query-string prefill.
+ * Vanilla TS, no dependencies; every [data-lead-form] on the page gets its own instance.
+ */
+const PROPERTY_TYPES = ['apartment', 'house', 'multi_unit', 'mixed_use', 'portfolio'];
+const STEP_FIELDS = [
+  ['property_type', 'location', 'units', 'monthly_rent'],
+  ['name', 'email', 'phone', 'consent'],
+] as const;
+type FieldName = (typeof STEP_FIELDS)[number][number];
+
+const SUBMIT_TIMEOUT_MS = 15_000;
+/** A human cannot complete two steps within this time of first touching the form. */
+const MIN_FILL_MS = 3_000;
+const UNITS_MAX = 500;
+const RENT_MAX = 10_000_000;
+
+function initLeadForm(root: HTMLElement): void {
+  const form = root.querySelector<HTMLFormElement>('form');
+  if (!form || root.dataset.enhanced) return;
+
+  const messages: Record<string, string> = JSON.parse(root.dataset.messages ?? '{}');
+  const endpoint = root.dataset.endpoint ?? '';
+  const thanksUrl = root.dataset.thanks ?? '';
+  const honeypotName = root.dataset.honeypot ?? 'website';
+
+  const steps = [...root.querySelectorAll<HTMLElement>('[data-lf-step]')];
+  const progress = root.querySelector<HTMLElement>('[data-lf-progress]');
+  const progressText = root.querySelector<HTMLElement>('[data-lf-progress-text]');
+  const progressBars = [...root.querySelectorAll<HTMLElement>('[data-lf-bar]')];
+  const status = root.querySelector<HTMLElement>('[data-lf-status]');
+  const alertBox = root.querySelector<HTMLElement>('[data-lf-alert]');
+  const submitBtn = root.querySelector<HTMLButtonElement>('[data-lf-submit]');
+  const submitLabel = root.querySelector<HTMLElement>('[data-lf-submit-label]');
+  const spinner = root.querySelector<HTMLElement>('[data-lf-spinner]');
+  const idleLabel = submitLabel?.textContent ?? '';
+
+  let current = 0;
+  let sending = false;
+  let firstInteraction = 0;
+
+  const control = (name: string) =>
+    form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+  const text = (name: string) => (control(name)?.value ?? '').trim();
+
+  /** Returns the message key for an invalid field, or null when the field is fine. */
+  function check(name: FieldName): string | null {
+    switch (name) {
+      case 'property_type':
+        return form!.querySelector('[name="property_type"]:checked') ? null : 'property_type';
+      case 'location':
+        return text('location').length >= 2 ? null : 'location';
+      case 'units': {
+        const raw = text('units');
+        const n = Number(raw);
+        return /^\d+$/.test(raw) && n >= 1 && n <= UNITS_MAX ? null : 'units';
+      }
+      case 'monthly_rent': {
+        const el = control('monthly_rent');
+        const raw = text('monthly_rent');
+        if (el?.validity.badInput) return 'monthly_rent';
+        if (raw === '') return null;
+        const n = Number(raw);
+        return /^\d+$/.test(raw) && n >= 1 && n <= RENT_MAX ? null : 'monthly_rent';
+      }
+      case 'name':
+        return text('name').length >= 2 ? null : 'name';
+      case 'email': {
+        const raw = text('email');
+        if (raw === '') return 'email_required';
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw) ? null : 'email_invalid';
+      }
+      case 'phone': {
+        const raw = text('phone');
+        if (raw === '') return null;
+        const digits = raw.replace(/\D/g, '').length;
+        return /^[+()\d\s./-]+$/.test(raw) && digits >= 8 && digits <= 15 ? null : 'phone';
+      }
+      case 'consent':
+        return control('consent')?.checked ? null : 'consent';
+    }
+  }
+
+  /** Element that carries aria-invalid: the control itself, or the radio group. */
+  const invalidTarget = (name: FieldName) =>
+    name === 'property_type' ? root.querySelector<HTMLElement>('[data-lf-group="property_type"]') : control(name);
+
+  function setError(name: FieldName, key: string | null): void {
+    const box = root.querySelector<HTMLElement>(`[data-lf-error="${name}"]`);
+    const target = invalidTarget(name);
+    if (box) {
+      box.textContent = key ? (messages[key] ?? '') : '';
+      box.hidden = !key;
+    }
+    if (key) target?.setAttribute('aria-invalid', 'true');
+    else target?.removeAttribute('aria-invalid');
+  }
+
+  function validateStep(index: number, focusFirst: boolean): boolean {
+    let first: FieldName | null = null;
+    let firstKey = '';
+    for (const name of STEP_FIELDS[index] ?? []) {
+      const key = check(name);
+      setError(name, key);
+      if (key && !first) {
+        first = name;
+        firstKey = key;
+      }
+    }
+    if (first && focusFirst) {
+      if (status) status.textContent = `${messages.summary ?? ''} ${messages[firstKey] ?? ''}`.trim();
+      control(first)?.focus();
+    } else if (!first && status) {
+      status.textContent = '';
+    }
+    return !first;
+  }
+
+  function showStep(index: number, moveFocus: boolean): void {
+    current = index;
+    steps.forEach((step, i) => {
+      step.hidden = i !== index;
+    });
+    if (progressText) {
+      const text = (messages.progress ?? '')
+        .replace('{current}', String(index + 1))
+        .replace('{total}', String(steps.length));
+      // Variants that hide the step legend visually name the step in the progress line instead.
+      const title = steps[index]?.querySelector('[data-lf-legend]')?.textContent?.trim();
+      progressText.textContent = 'progressTitle' in root.dataset && title ? `${text} · ${title}` : text;
+    }
+    progressBars.forEach((bar, i) => bar.toggleAttribute('data-active', i <= index));
+    if (moveFocus) {
+      // Focus must land on something visible: the progress line where it names the step, else the legend.
+      const target =
+        root.querySelector<HTMLElement>('[data-lf-step-focus]') ??
+        steps[index]?.querySelector<HTMLElement>('[data-lf-legend]');
+      target?.focus();
+      const top = root.getBoundingClientRect().top;
+      if (top < 0) root.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function setBusy(busy: boolean): void {
+    sending = busy;
+    if (!submitBtn) return;
+    submitBtn.disabled = busy;
+    if (busy) submitBtn.setAttribute('aria-busy', 'true');
+    else submitBtn.removeAttribute('aria-busy');
+    if (spinner) spinner.hidden = !busy;
+    if (submitLabel) submitLabel.textContent = busy ? (messages.sending ?? idleLabel) : idleLabel;
+  }
+
+  function showFailure(): void {
+    setBusy(false);
+    if (!alertBox) return;
+    alertBox.hidden = false;
+    alertBox.focus();
+  }
+
+  function next(): void {
+    if (validateStep(0, true)) showStep(1, true);
+  }
+
+  async function send(): Promise<void> {
+    if (!validateStep(0, false)) {
+      showStep(0, false);
+      validateStep(0, true);
+      return;
+    }
+    if (!validateStep(1, true)) return;
+    if (alertBox) alertBox.hidden = true;
+
+    const data = new FormData(form!);
+    const honeypot = String(data.get(honeypotName) ?? '');
+    const tooFast = firstInteraction === 0 || performance.now() - firstInteraction < MIN_FILL_MS;
+    if (honeypot !== '' || tooFast) {
+      // Bots get the same outcome as people, but nothing is sent.
+      window.location.assign(thanksUrl);
+      return;
+    }
+    if (!endpoint) {
+      console.error('[LeadForm] PUBLIC_FORM_ENDPOINT is not configured: the request cannot be sent.');
+      showFailure();
+      return;
+    }
+
+    setBusy(true);
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), SUBMIT_TIMEOUT_MS);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: data,
+        signal: abort.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const json: unknown = await response.json().catch(() => null);
+      const success = json && typeof json === 'object' && 'success' in json ? json.success : undefined;
+      if (success === false || success === 'false') throw new Error('Provider reported failure');
+      // Stay busy until the browser has left the page.
+      window.location.assign(thanksUrl);
+    } catch {
+      showFailure();
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function prefill(): void {
+    const query = new URLSearchParams(window.location.search);
+    const type = query.get('type');
+    if (type && PROPERTY_TYPES.includes(type)) {
+      const radio = form!.querySelector<HTMLInputElement>(`[name="property_type"][value="${type}"]`);
+      if (radio) radio.checked = true;
+    }
+    const setNumber = (param: string, name: string, max: number) => {
+      const raw = query.get(param);
+      const el = control(name);
+      if (!raw || !el || !/^\d+(\.\d+)?$/.test(raw)) return;
+      const n = Math.round(Number(raw));
+      if (n >= 1) el.value = String(Math.min(n, max));
+    };
+    setNumber('units', 'units', UNITS_MAX);
+    setNumber('rent', 'monthly_rent', RENT_MAX);
+    const place = query.get('location')?.trim();
+    const locationEl = control('location');
+    if (place && locationEl) locationEl.value = place.slice(0, 120);
+  }
+
+  // --- wire up ---------------------------------------------------------------
+  root.dataset.enhanced = 'true';
+  form.noValidate = true;
+  root.querySelectorAll<HTMLElement>('[data-lf-js]').forEach((el) => {
+    el.hidden = false;
+  });
+  if (progress) progress.hidden = false;
+  const pageUrl = control('page_url');
+  if (pageUrl) pageUrl.value = window.location.href.split('#')[0] ?? '';
+  prefill();
+  showStep(0, false);
+
+  const markInteraction = () => {
+    if (firstInteraction === 0) firstInteraction = performance.now();
+  };
+  for (const type of ['pointerdown', 'keydown', 'input', 'focusin'] as const) {
+    root.addEventListener(type, markInteraction, { passive: true });
+  }
+
+  root.querySelector('[data-lf-next]')?.addEventListener('click', next);
+  root.querySelector('[data-lf-back]')?.addEventListener('click', () => showStep(0, true));
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (sending) return;
+    if (current === 0) next();
+    else void send();
+  });
+
+  // Enter in a step-1 field means "next", also where implicit submission is unavailable.
+  steps[0]?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.isComposing) return;
+    event.preventDefault();
+    next();
+  });
+
+  // Re-validate a field once it has been left, and clear its error as soon as it is fixed.
+  const allFields: readonly string[] = STEP_FIELDS.flat();
+  const fieldOf = (target: EventTarget | null): FieldName | null =>
+    target instanceof HTMLInputElement && allFields.includes(target.name) ? (target.name as FieldName) : null;
+  form.addEventListener('focusout', (event) => {
+    const name = fieldOf(event.target);
+    if (!name || name === 'property_type' || name === 'consent') return;
+    const el = control(name);
+    if (el && (el.value.trim() !== '' || el.getAttribute('aria-invalid') === 'true')) setError(name, check(name));
+  });
+  const clearWhenFixed = (event: Event) => {
+    const name = fieldOf(event.target);
+    if (name && invalidTarget(name)?.getAttribute('aria-invalid') === 'true' && !check(name)) setError(name, null);
+  };
+  form.addEventListener('input', clearWhenFixed);
+  form.addEventListener('change', clearWhenFixed);
+
+  // Returning via the back button (bfcache) must not leave the button stuck in its busy state.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) setBusy(false);
+  });
+}
+
+document.querySelectorAll<HTMLElement>('[data-lead-form]').forEach(initLeadForm);

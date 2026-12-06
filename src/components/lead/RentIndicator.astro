@@ -1,0 +1,125 @@
+---
+/**
+ * Rule-of-thumb calculator: what a rented home is roughly worth, from its basic rent.
+ * The default result is server-rendered; rent-indicator.client.ts makes it live.
+ * Tone-aware: works on light surfaces and inside `tone-navy`.
+ */
+import { INTL_LOCALE, type Lang } from '@/i18n/config';
+import { href } from '@/i18n/routes';
+import dict from '@/i18n/pages/lead';
+import { RENT_INDICATOR, indicativeValue } from './rent-indicator';
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+
+const { lang, class: className } = Astro.props;
+const t = dict[lang].indicator;
+const { rent, units } = RENT_INDICATOR;
+const result = indicativeValue(rent.initial, units.initial);
+const money = new Intl.NumberFormat(INTL_LOCALE[lang], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+// Ids only need to be unique per page; the indicator is used once per page and language.
+const uid = `rent-indicator-${lang}`;
+---
+
+<section
+  class:list={['@container', className]}
+  aria-labelledby={`${uid}-heading`}
+  data-rent-indicator
+  data-locale={INTL_LOCALE[lang]}
+>
+  <div class="grid grid-cols-1 gap-8 @3xl:grid-cols-2 @3xl:items-start @3xl:gap-12">
+    <div class="min-w-0">
+      <h2 id={`${uid}-heading`} class="text-h2 hyphens-auto">{t.heading}</h2>
+      <p class="mt-4 max-w-prose text-muted">{t.intro}</p>
+
+      <div class="mt-7 grid grid-cols-1 gap-5">
+        <div class="min-w-0">
+          <label class="label text-heading" for={`${uid}-rent`}>{t.rentLabel}</label>
+          <input
+            class="input"
+            id={`${uid}-rent`}
+            data-ri-rent
+            type="number"
+            inputmode="numeric"
+            min={rent.min}
+            max={rent.max}
+            step={rent.step}
+            value={rent.initial}
+            aria-describedby={`${uid}-rent-hint`}
+          />
+          <input
+            class="mx-0 mt-2 block h-11 w-full cursor-pointer accent-beacon-500"
+            data-ri-slider
+            type="range"
+            min={rent.min}
+            max={rent.max}
+            step={rent.step}
+            value={rent.initial}
+            aria-label={t.sliderLabel}
+          />
+          <p class="flex justify-between text-sm text-muted" aria-hidden="true">
+            <span>{money.format(rent.min)}</span>
+            <span>{money.format(rent.max)}</span>
+          </p>
+          <p id={`${uid}-rent-hint`} class="field-hint text-muted">{t.rentHint}</p>
+        </div>
+        <div class="max-w-48">
+          <label class="label text-heading" for={`${uid}-units`}>{t.unitsLabel}</label>
+          <input
+            class="input"
+            id={`${uid}-units`}
+            data-ri-units
+            type="number"
+            inputmode="numeric"
+            min={units.min}
+            max={units.max}
+            step="1"
+            value={units.initial}
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="min-w-0 rounded-(--radius-card) border border-line bg-surface p-6 @md:p-8">
+      <dl aria-live="polite" aria-atomic="true">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-4">
+          <dt class="text-muted">{t.annualLabel}</dt>
+          <dd class="font-semibold text-heading" data-ri-out="annual">{money.format(result.annual)}</dd>
+        </div>
+        <div class="pt-5">
+          <dt class="eyebrow">{t.rangeLabel}</dt>
+          <dd class="font-display text-h2 mt-3 text-heading">
+            <span class="whitespace-nowrap" data-ri-out="low">{money.format(result.low)}</span>
+            <span class="text-h4 text-muted">{` ${t.rangeSeparator} `}</span>
+            <span class="whitespace-nowrap" data-ri-out="high">{money.format(result.high)}</span>
+          </dd>
+        </div>
+        <div class="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-4" data-ri-per-home hidden>
+          <dt class="text-muted">{t.perHomeLabel}</dt>
+          <dd class="font-semibold text-heading">
+            <span class="whitespace-nowrap" data-ri-out="home-low">{money.format(result.perHomeLow)}</span>
+            {` ${t.rangeSeparator} `}
+            <span class="whitespace-nowrap" data-ri-out="home-high">{money.format(result.perHomeHigh)}</span>
+          </dd>
+        </div>
+      </dl>
+
+      <p class="mt-6 text-[0.9375rem] leading-relaxed text-fg">{t.method}</p>
+      <p class="mt-3 border-l-[3px] border-beacon-500 pl-3.5 text-[0.9375rem] leading-relaxed font-semibold text-heading">
+        {t.disclaimer}
+      </p>
+
+      <a
+        class="btn btn-primary btn-block mt-6"
+        data-ri-cta
+        href={`${href('offer', lang)}?units=${units.initial}&rent=${rent.initial}`}
+      >{t.cta}</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import './rent-indicator.client';
+</script>

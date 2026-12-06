@@ -1,0 +1,400 @@
+---
+/**
+ * Lead form: the conversion point of the site. Works as one plain POST form without JS;
+ * lead-form.client.ts upgrades it to a two-step wizard with inline validation and fetch submit.
+ * Payload field names are a fixed contract (see provider.ts for backend-specific extras).
+ */
+import type { Lang } from '@/i18n/config';
+import { absoluteUrl, href, path } from '@/i18n/routes';
+import { company } from '@/data/company';
+import dict from '@/i18n/pages/lead';
+import { resolveProvider } from './provider';
+
+interface Props {
+  lang: Lang;
+  variant?: 'compact' | 'full';
+  /** Where the form sits (e.g. "home-hero"); sent along as `source`. */
+  source: string;
+  /** Root id and prefix for all field ids. Must be unique per page. */
+  id?: string;
+  class?: string;
+}
+
+const { lang, variant = 'compact', source, id, class: className } = Astro.props;
+const t = dict[lang].form;
+const full = variant === 'full';
+const uid = id ?? `lead-${source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'form'}`;
+const fid = (name: string) => `${uid}-${name}`;
+
+const provider = resolveProvider({
+  endpoint: import.meta.env.PUBLIC_FORM_ENDPOINT,
+  accessKey: import.meta.env.PUBLIC_FORM_ACCESS_KEY,
+  subject: `${t.emailSubject} (${source})`,
+  thanksUrl: absoluteUrl(path('thanks', lang)),
+});
+if (provider.id === 'none') {
+  console.warn(
+    `[LeadForm] PUBLIC_FORM_ENDPOINT is empty or not a URL: the form "${uid}" on ${Astro.url.pathname} cannot send requests and will show its failure message.`,
+  );
+}
+
+const hours = String(company.stats.offerHours);
+const heading = (full ? t.fullHeading : t.compactHeading).replace('{hours}', hours);
+
+/** 24 px stroke icons, one per property type. */
+const propertyTypes = [
+  { value: 'apartment', icon: 'M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21M3.5 21h17M10 7.5h.01M14 7.5h.01M10 11.5h.01M14 11.5h.01M10.5 21v-4.5h3V21' },
+  { value: 'house', icon: 'M3.5 11.5 12 4l8.5 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20' },
+  { value: 'multi_unit', icon: 'M3 21h18M4.5 21V8.2L10.5 5v16M10.5 10.5H18a1.5 1.5 0 0 1 1.5 1.5v9M7.5 11h.01M7.5 14.5h.01M7.5 18h.01M13.5 14.5h3M13.5 18h3' },
+  { value: 'mixed_use', icon: 'M5 21V4h14v17M3 21h18M5 12.5h14M5 12.5V14a2.33 2.33 0 0 0 4.67 0 2.33 2.33 0 0 0 4.66 0A2.33 2.33 0 0 0 19 14v-1.5M9.5 8h.01M14.5 8h.01M10.5 21v-3h3v3' },
+  { value: 'portfolio', icon: 'm12 3.5-8.5 4.25L12 12l8.5-4.25L12 3.5ZM3.5 12 12 16.25 20.5 12M3.5 16.25 12 20.5l8.5-4.25' },
+] as const;
+
+const messages = { ...t.errors, progress: t.progress, sending: t.sending };
+const pageUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : '';
+const gap = full ? 'gap-5' : 'gap-3';
+const labelClass = full ? 'label' : 'label mb-1';
+// Compact shows the step title inside the progress line, so the legend is only read out once the wizard runs.
+const legendClass = [
+  'font-display text-h4 w-full p-0 text-heading',
+  // Programmatic focus target after a step change (full variant): calm cue instead of the outline box.
+  'decoration-beacon-500 decoration-2 underline-offset-4 outline-none focus-visible:underline',
+  full ? 'mb-4' : 'mb-2.5 in-data-enhanced:sr-only',
+];
+---
+
+<div
+  id={uid}
+  class:list={['@container', className]}
+  data-lead-form
+  data-variant={variant}
+  data-progress-title={full ? undefined : ''}
+  data-endpoint={provider.endpoint}
+  data-thanks={href('thanks', lang)}
+  data-honeypot={provider.honeypot}
+  data-messages={JSON.stringify(messages)}
+>
+  <div class:list={['card tone-light', full ? 'p-6 @lg:p-8 @3xl:p-10' : 'p-5 @md:p-7']}>
+    <h2 class:list={['text-heading hyphens-auto', full ? 'text-h3' : 'text-[1.125rem] leading-snug @[27rem]:text-h4 @md:text-h3']}>{heading}</h2>
+    {full && <p class="mt-2 max-w-prose text-muted">{t.fullIntro}</p>}
+
+    <form
+      class:list={['relative', full ? 'mt-6' : 'mt-3.5']}
+      method="POST"
+      action={provider.action}
+      data-endpoint-missing={provider.id === 'none' ? '' : undefined}
+      accept-charset="UTF-8"
+    >
+      <div data-lf-progress hidden class:list={[full ? 'mb-6' : 'mb-3 flex items-center gap-3']}>
+        <p
+          data-lf-progress-text
+          aria-live={full ? 'polite' : undefined}
+          tabindex={full ? undefined : -1}
+          data-lf-step-focus={full ? undefined : ''}
+          class="text-sm font-semibold text-muted decoration-beacon-500 decoration-2 underline-offset-4 outline-none focus-visible:text-heading focus-visible:underline"
+        >
+          {t.progress.replace('{current}', '1').replace('{total}', '2')}
+        </p>
+        <div class:list={['flex gap-1.5', full ? 'mt-2' : 'min-w-12 flex-1']} aria-hidden="true">
+          <span data-lf-bar data-active class="h-1.5 flex-1 rounded-full bg-sand-200 transition-colors duration-300 data-active:bg-beacon-500"></span>
+          <span data-lf-bar class="h-1.5 flex-1 rounded-full bg-sand-200 transition-colors duration-300 data-active:bg-beacon-500"></span>
+        </div>
+      </div>
+
+      <!-- Step 1: the property -->
+      <fieldset data-lf-step class="min-w-0">
+        <legend
+          id={fid('step-property')}
+          data-lf-legend
+          tabindex="-1"
+          class:list={legendClass}
+        >{t.steps.property}</legend>
+
+        <div class:list={['grid grid-cols-1', gap]}>
+          <div>
+            <p id={fid('type-label')} class:list={[labelClass, !full && 'in-data-enhanced:sr-only']}>{t.propertyType.label}</p>
+            <div
+              role="radiogroup"
+              aria-labelledby={fid('type-label')}
+              aria-describedby={fid('property_type-error')}
+              aria-required="true"
+              data-lf-group="property_type"
+              class:list={['group/types grid grid-cols-1 gap-2', full ? '@md:grid-cols-2' : '@[340px]:grid-cols-2']}
+            >
+              {
+                propertyTypes.map(({ value, icon }) =>
+                  full ? (
+                    <label class="group relative block cursor-pointer last:@md:col-span-2">
+                      <input class="peer sr-only" type="radio" name="property_type" value={value} required />
+                      <span class="flex min-h-13 items-center gap-3 rounded-(--radius-field) border-[1.5px] border-sand-400 bg-white px-3.5 py-2.5 text-[0.9375rem] leading-tight font-semibold text-navy-800 transition-colors duration-150 group-hover:border-navy-600 group-has-checked:border-navy-800 group-has-checked:bg-beacon-50 group-has-checked:shadow-[inset_0_0_0_1px_var(--color-navy-800)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy-800 group-aria-invalid/types:border-danger">
+                        <svg class="size-6 flex-none text-navy-600 group-has-checked:text-navy-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d={icon} />
+                        </svg>
+                        <span class="min-w-0 flex-1 hyphens-auto">{t.propertyType.options[value]}</span>
+                        <span class="grid size-5 flex-none place-items-center rounded-full border-[1.5px] border-navy-500 bg-white group-has-checked:border-navy-800" aria-hidden="true">
+                          <span class="size-2.5 scale-0 rounded-full bg-beacon-500 transition-transform duration-150 group-has-checked:scale-100"></span>
+                        </span>
+                      </span>
+                    </label>
+                  ) : (
+                    <label class="group relative block cursor-pointer last:@[340px]:col-span-2">
+                      <input class="peer sr-only" type="radio" name="property_type" value={value} required aria-label={t.propertyType.options[value]} />
+                      <span class="flex min-h-11 items-center gap-2 rounded-(--radius-field) border-[1.5px] border-sand-400 bg-white px-3 py-2 text-sm leading-tight font-semibold text-navy-800 transition-colors duration-150 group-hover:border-navy-600 group-has-checked:border-navy-800 group-has-checked:bg-beacon-50 group-has-checked:shadow-[inset_0_0_0_1px_var(--color-navy-800)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy-800 group-aria-invalid/types:border-danger">
+                        <svg class="size-5 flex-none text-navy-600 group-has-checked:text-navy-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d={icon} />
+                        </svg>
+                        <span class="min-w-0 flex-1 hyphens-auto">{t.propertyType.shortOptions[value]}</span>
+                      </span>
+                      <span class="absolute -top-1.5 -right-1.5 grid size-5 scale-0 place-items-center rounded-full bg-navy-800 text-white transition-transform duration-150 group-has-checked:scale-100" aria-hidden="true">
+                        <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.5" /></svg>
+                      </span>
+                    </label>
+                  ),
+                )
+              }
+            </div>
+            <p id={fid('property_type-error')} data-lf-error="property_type" class="field-error" hidden></p>
+          </div>
+
+          <div>
+            <label class={labelClass} for={fid('location')}>{t.location.label}</label>
+            <input
+              class="input"
+              id={fid('location')}
+              name="location"
+              type="text"
+              required
+              minlength="2"
+              maxlength="120"
+              autocomplete="address-level2"
+              placeholder={t.location.placeholder}
+              aria-describedby={fid('location-error')}
+            />
+            <p id={fid('location-error')} data-lf-error="location" class="field-error" hidden></p>
+          </div>
+
+          <div class:list={['grid grid-cols-1', full ? '@md:grid-cols-2 @md:items-start' : '@[340px]:grid-cols-2 @[340px]:items-start', gap]}>
+            <div>
+              <label class={labelClass} for={fid('units')}>{full ? t.units.label : t.units.shortLabel}</label>
+              <input
+                class="input"
+                id={fid('units')}
+                name="units"
+                type="number"
+                inputmode="numeric"
+                required
+                min="1"
+                max="500"
+                step="1"
+                value="1"
+                aria-describedby={fid('units-error')}
+              />
+              <p id={fid('units-error')} data-lf-error="units" class="field-error" hidden></p>
+            </div>
+            <div>
+              <label class={labelClass} for={fid('monthly_rent')}>
+                {full ? t.monthlyRent.label : t.monthlyRent.shortLabel}
+                {full && <span class="font-normal text-muted">{` (${t.optional})`}</span>}
+              </label>
+              <input
+                class="input"
+                id={fid('monthly_rent')}
+                name="monthly_rent"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="10000000"
+                step="1"
+                placeholder={full ? t.monthlyRent.placeholder : t.monthlyRent.shortPlaceholder}
+                aria-describedby={`${fid('monthly_rent-hint')} ${fid('monthly_rent-error')}`}
+              />
+              <p id={fid('monthly_rent-hint')} class={full ? 'field-hint' : 'sr-only'}>{t.monthlyRent.hint}</p>
+              <p id={fid('monthly_rent-error')} data-lf-error="monthly_rent" class="field-error" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div data-lf-js hidden class:list={[full ? 'mt-7' : 'mt-4']}>
+          <button type="button" data-lf-next class:list={['btn btn-primary btn-block', full && 'btn-lg']}>
+            {t.next}
+            <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
+          </button>
+        </div>
+      </fieldset>
+
+      <!-- Step 2: contact details -->
+      <fieldset data-lf-step class:list={['min-w-0', full ? 'mt-9' : 'mt-7', 'in-data-enhanced:mt-0']}>
+        <legend
+          id={fid('step-details')}
+          data-lf-legend
+          tabindex="-1"
+          class:list={legendClass}
+        >{t.steps.details}</legend>
+
+        <div class:list={['grid grid-cols-1', gap, full && '@2xl:grid-cols-2 @2xl:items-start']}>
+          <div>
+            <label class={labelClass} for={fid('name')}>{t.name.label}</label>
+            <input
+              class="input"
+              id={fid('name')}
+              name="name"
+              type="text"
+              required
+              minlength="2"
+              maxlength="120"
+              autocomplete="name"
+              aria-describedby={fid('name-error')}
+            />
+            <p id={fid('name-error')} data-lf-error="name" class="field-error" hidden></p>
+          </div>
+
+          <div>
+            <label class={labelClass} for={fid('email')}>{t.email.label}</label>
+            <input
+              class="input"
+              id={fid('email')}
+              name="email"
+              type="email"
+              inputmode="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-describedby={fid('email-error')}
+            />
+            <p id={fid('email-error')} data-lf-error="email" class="field-error" hidden></p>
+          </div>
+
+          <div>
+            <label class={labelClass} for={fid('phone')}>
+              {t.phone.label} <span class="font-normal text-muted">({t.optional})</span>
+            </label>
+            <input
+              class="input"
+              id={fid('phone')}
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              maxlength="30"
+              autocomplete="tel"
+              aria-describedby={`${fid('phone-hint')} ${fid('phone-error')}`}
+            />
+            <p id={fid('phone-hint')} class={full ? 'field-hint' : 'sr-only'}>{t.phone.hint}</p>
+            <p id={fid('phone-error')} data-lf-error="phone" class="field-error" hidden></p>
+          </div>
+
+          {
+            full && (
+              <div>
+                <label class="label" for={fid('contact_preference')}>{t.contactPreference.label}</label>
+                <select class="select" id={fid('contact_preference')} name="contact_preference">
+                  <option value="no_preference" selected>{t.contactPreference.options.none}</option>
+                  <option value="phone">{t.contactPreference.options.phone}</option>
+                  <option value="email">{t.contactPreference.options.email}</option>
+                </select>
+              </div>
+            )
+          }
+
+          {
+            full && (
+              <div class="@2xl:col-span-2">
+                <label class="label" for={fid('message')}>
+                  {t.message.label} <span class="font-normal text-muted">({t.optional})</span>
+                </label>
+                <textarea
+                  class="textarea"
+                  id={fid('message')}
+                  name="message"
+                  rows="4"
+                  maxlength="2000"
+                  aria-describedby={fid('message-hint')}
+                />
+                <p id={fid('message-hint')} class="field-hint">{t.message.hint}</p>
+              </div>
+            )
+          }
+
+          <div class:list={[full && '@2xl:col-span-2']}>
+            <div class="flex items-start gap-3">
+              <input
+                class="mt-0.5 size-6 flex-none cursor-pointer rounded accent-navy-800"
+                id={fid('consent')}
+                name="consent"
+                type="checkbox"
+                value="yes"
+                required
+                aria-describedby={fid('consent-error')}
+              />
+              <label class:list={['cursor-pointer leading-snug text-fg', full ? 'text-[0.9375rem]' : 'text-[0.8125rem]']} for={fid('consent')}>
+                {t.consent.before}<a class="link" href={href('privacy', lang)}>{t.consent.link}</a>{t.consent.after}
+              </label>
+            </div>
+            <p id={fid('consent-error')} data-lf-error="consent" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div
+          data-lf-alert
+          role="alert"
+          tabindex="-1"
+          hidden
+          class="mt-5 rounded-(--radius-field) border-[1.5px] border-danger bg-danger/5 p-4 text-[0.9375rem] leading-snug text-fg"
+        >
+          <p class="flex items-center gap-2 font-bold text-danger">
+            <svg class="size-5 flex-none" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 6.2v4.6M10 13.8h.01" /></svg>
+            {t.failure.title}
+          </p>
+          <p class="mt-1.5">{t.failure.body}</p>
+          <p class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+            <span>{t.failure.callLabel} <a class="link whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a></span>
+            <span>{t.failure.mailLabel} <a class="link break-all" href={`mailto:${company.email}`}>{company.email}</a></span>
+          </p>
+          <button type="submit" class="btn btn-dark btn-sm mt-3.5">{t.failure.retry}</button>
+        </div>
+
+        <div class:list={['flex items-center gap-2', full ? 'mt-7 flex-wrap-reverse' : 'mt-4']}>
+          <button type="button" data-lf-js data-lf-back hidden class:list={['btn', full ? 'btn-ghost btn-lg' : 'btn-outline w-12 flex-none px-0']}>
+            <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg>
+            <span class:list={[!full && 'sr-only']}>{t.back}</span>
+          </button>
+          <button type="submit" data-lf-submit class:list={['btn btn-primary min-w-0 flex-1', full ? 'btn-lg basis-56' : 'px-4 text-[0.9375rem]']}>
+            <span data-lf-spinner hidden class="inline-flex">
+              <svg class="size-5 animate-spin" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 7.5 7.5" /></svg>
+            </span>
+            <span data-lf-submit-label>{t.submit}</span>
+          </button>
+        </div>
+      </fieldset>
+
+      <input type="hidden" name="source" value={source} />
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="page_url" value={pageUrl} />
+      {provider.hidden.map(({ name, value }) => <input type="hidden" name={name} value={value} />)}
+
+      <!-- Honeypot: invisible to people and assistive technology; only bots fill it in. -->
+      <div class="absolute -left-[9999px] size-px overflow-hidden" aria-hidden="true">
+        <label for={fid('hp')}>{t.honeypot}</label>
+        <input id={fid('hp')} type="text" name={provider.honeypot} value="" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <p data-lf-status role="status" class="sr-only"></p>
+    </form>
+
+    <ul class:list={['flex flex-wrap font-medium text-muted', full ? 'mt-5 gap-x-5 gap-y-1.5 text-sm' : 'mt-3 gap-x-2 gap-y-1 text-xs']}>
+      {
+        t.reassurance.map((item) => (
+          <li class:list={['flex items-center', full ? 'gap-1.5' : 'gap-1']}>
+            <svg class:list={['flex-none text-success', full ? 'size-4' : 'size-3.5']} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg>
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<script>
+  import './lead-form.client';
+</script>

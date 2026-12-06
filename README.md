@@ -124,7 +124,7 @@ Lighthouse 13 on the production build (local preview; mobile = simulated slow 4G
 
 | Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
 |---|---|---|---|---|---|---|
-| Home, mobile | 90–97 (varies per run) | 100 | 100 | 100 | 1.6 s | 0 |
+| Home, mobile | 95–96 | 100 | 100 | 100 | 1.6 s | 0 |
 | Request an offer, mobile | 97 | 100 | 100 | 100 | 0.8 s | 0 |
 | FAQ · article · what we buy, mobile | 99 | 100 | 100 | 100 | 0.8–1.7 s | 0 |
 | Home · request an offer, desktop | 100 | 100 | 100 | 100 | 0.3–0.5 s | 0 |

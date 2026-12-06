@@ -73,12 +73,6 @@
   --shadow-beacon: 0 10px 24px -10px rgb(242 163 58 / 0.7);
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-beacon: beacon 2.6s var(--ease-soft) infinite;
-
-  @keyframes beacon {
-    0% { box-shadow: 0 0 0 0 rgb(242 163 58 / 0.55); }
-    70%, 100% { box-shadow: 0 0 0 0.9rem rgb(242 163 58 / 0); }
-  }
 }
 
 /* Tone-aware semantic colours: text-heading, text-muted, border-line, bg-surface */
@@ -188,6 +182,12 @@
     padding-inline: clamp(1.25rem, 4vw, 2.5rem);
   }
   .section-y { padding-block: clamp(4rem, 3rem + 5vw, 7.5rem); }
+  /* Long pages: skip style, layout and paint of a section until it approaches the viewport.
+     The remembered size (auto) keeps the scrollbar steady once a section has been rendered. */
+  .below-fold {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 56rem;
+  }
 
   /* ---- Eyebrow: small caps label led by the beacon dot ----------------- */
   .eyebrow {

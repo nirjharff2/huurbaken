@@ -100,7 +100,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </ul>
   </Section>
 
-  <Section ariaLabelledby="how-title">
+  <Section ariaLabelledby="how-title" class="below-fold">
     <SectionHeading id="how-title" eyebrow={t.how.eyebrow} title={t.how.title} lead={t.how.lead} />
     <div class="mt-12 lg:mt-16" data-reveal>
       <Steps steps={t.how.steps} orientation="horizontal" />
@@ -111,7 +111,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </p>
   </Section>
 
-  <Section tone="sand" ariaLabelledby="buy-title">
+  <Section tone="sand" ariaLabelledby="buy-title" class="below-fold">
     <SectionHeading id="buy-title" eyebrow={t.buy.eyebrow} title={t.buy.title} lead={t.buy.lead}>
       <ul class="flex flex-wrap gap-2" aria-label={t.buy.criteriaLabel}>
         {
@@ -158,7 +158,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </p>
   </Section>
 
-  <Section ariaLabelledby="compare-title">
+  <Section ariaLabelledby="compare-title" class="below-fold">
     {/* "rechtstreeks" must not be hyphenated in the title: the heading breaks between words only. */}
     <SectionHeading
       id="compare-title"
@@ -178,7 +178,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </div>
   </Section>
 
-  <Section tone="navy" ariaLabelledby="tenants-title">
+  <Section tone="navy" ariaLabelledby="tenants-title" class="below-fold">
     <div class="grid gap-x-16 gap-y-12 lg:grid-cols-2 lg:items-center">
       <div data-reveal>
         <p class="eyebrow">{t.tenants.eyebrow}</p>
@@ -211,13 +211,13 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </div>
   </Section>
 
-  <div class="section-y bg-white">
+  <div class="section-y bg-white below-fold">
     <div class="container-x" data-reveal>
       <RentIndicator lang={lang} />
     </div>
   </div>
 
-  <Section ariaLabelledby="stories-title">
+  <Section ariaLabelledby="stories-title" class="below-fold">
     <SectionHeading id="stories-title" eyebrow={t.stories.eyebrow} title={t.stories.title} lead={t.stories.lead} />
     <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:mt-14 lg:grid-cols-3">
       {
@@ -230,7 +230,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     </ul>
   </Section>
 
-  <Section tone="white" ariaLabelledby="insights-title">
+  <Section tone="white" ariaLabelledby="insights-title" class="below-fold">
     <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6" data-reveal>
       <SectionHeading id="insights-title" eyebrow={t.insights.eyebrow} title={t.insights.title} lead={t.insights.lead} />
       <a class="btn btn-outline" href={href('insights', lang)}>
@@ -241,7 +241,7 @@ const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
     <InsightsTeaser lang={lang} limit={3} class="mt-10 lg:mt-14" />
   </Section>
 
-  <Section width="narrow" ariaLabelledby="faq-title">
+  <Section width="narrow" ariaLabelledby="faq-title" class="below-fold">
     <SectionHeading id="faq-title" eyebrow={t.faq.eyebrow} title={t.faq.title} />
     <div class="mt-9" data-reveal>
       <FaqList items={t.faq.items} openFirst name="faq-home" />

@@ -1,22 +1,32 @@
 ---
-// One static 404 for both languages: the host cannot know which language the visitor wanted.
+// One static 404 for both languages: the host serves this file for every missing URL.
+// Dutch comes first by default; under the English prefix an inline script puts English first.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { HTML_LANG, type Lang } from '@/i18n/config';
-import { href } from '@/i18n/routes';
+import { href, withBase } from '@/i18n/routes';
 import { ui } from '@/i18n/ui';
 
 const blocks: Lang[] = ['nl', 'en'];
+const enPrefix = withBase('/en/');
 ---
 
 <BaseLayout lang="nl" title={`${ui.nl.notFound.title} / ${ui.en.notFound.title}`} description={ui.nl.notFound.description} noindex hideStickyCta>
+  {/* Runs before first paint. The page chrome stays Dutch, so <body> is tagged nl when <html> becomes en. */}
+  <script is:inline define:vars={{ enPrefix }}>
+    if (location.pathname.indexOf(enPrefix) === 0) {
+      document.documentElement.lang = 'en';
+      document.documentElement.classList.add('nf-en');
+      document.body.lang = 'nl';
+    }
+  </script>
   <div class="container-x section-y">
-    <div class="grid gap-x-16 gap-y-14 lg:grid-cols-2">
+    <div class="nf-grid">
       {
         blocks.map((code, index) => {
           const t = ui[code];
           const Heading = index === 0 ? 'h1' : 'h2';
           return (
-            <section lang={HTML_LANG[code]} class:list={[index > 0 && 'border-t border-line pt-14 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-16']}>
+            <section lang={HTML_LANG[code]} class="nf-block" data-nf={code}>
               <p class="eyebrow">{t.notFound.eyebrow}</p>
               <Heading class="text-h2 mt-4 hyphens-auto">{t.notFound.heading}</Heading>
               <p class="text-lead text-muted mt-5 max-w-prose">{t.notFound.text}</p>
@@ -31,3 +41,35 @@ const blocks: Lang[] = ['nl', 'en'];
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .nf-grid {
+    display: grid;
+    gap: 3.5rem 4rem;
+  }
+  /* The visually second block carries the separator: English by default, Dutch under `html.nf-en`. */
+  .nf-block[data-nf='en'],
+  :global(html.nf-en) .nf-block[data-nf='nl'] {
+    padding-top: 3.5rem;
+    border-top: 1px solid var(--line);
+  }
+  :global(html.nf-en) .nf-block[data-nf='en'] {
+    order: -1;
+    padding-top: 0;
+    border-top: 0;
+  }
+  @media (min-width: 64rem) {
+    .nf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nf-block[data-nf='en'],
+    :global(html.nf-en) .nf-block[data-nf='nl'] {
+      padding-top: 0;
+      padding-left: 4rem;
+      border-top: 0;
+      border-left: 1px solid var(--line);
+    }
+    :global(html.nf-en) .nf-block[data-nf='en'] {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

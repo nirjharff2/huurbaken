@@ -115,10 +115,21 @@ Note: on the GitHub Pages project URL the site lives under `/huurbaken/`, so `ro
 
 ## Performance and accessibility
 
-- Zero framework JavaScript: Astro renders static HTML; the only scripts are the form wizard, the calculator, the mobile menu and a scroll-reveal observer.
+- Zero framework JavaScript: Astro renders static HTML. The only scripts are small vanilla modules (form wizard, calculator, mobile menu, scroll reveal, link prefetch): about 6 kB gzipped on the home page.
 - Images: AVIF + WebP + JPEG fallback, responsive `srcset`/`sizes`, lazy below the fold, explicit dimensions.
 - No third-party requests at all: no font CDN, no analytics, no cookies (so no cookie banner).
 - WCAG 2.2 AA: contrast-checked palette, visible focus, labelled controls, skip link, reduced-motion support, 44 px tap targets, hyphenation for long Dutch compounds.
+
+Lighthouse 13 on the production build (local preview; mobile = simulated slow 4G and 4× CPU slowdown):
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|
+| Home, mobile | 90–97 (varies per run) | 100 | 100 | 100 | 1.6 s | 0 |
+| Request an offer, mobile | 97 | 100 | 100 | 100 | 0.8 s | 0 |
+| FAQ · article · what we buy, mobile | 99 | 100 | 100 | 100 | 0.8–1.7 s | 0 |
+| Home · request an offer, desktop | 100 | 100 | 100 | 100 | 0.3–0.5 s | 0 |
+
+The home page weighs about 190 kB on a phone, fonts and hero photo included.
 
 ## Tech stack
 

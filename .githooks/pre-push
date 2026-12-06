@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pushing to main deploys the site. Refuse to push a build that fails the quality gate
+# (astro build + scripts/check-dist.mjs). Skip in an emergency with: git push --no-verify
+echo "pre-push: building and checking the site..."
+pnpm build || {
+  echo "pre-push: build or quality gate failed. Push aborted."
+  exit 1
+}

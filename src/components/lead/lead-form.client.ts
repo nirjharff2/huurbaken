@@ -16,17 +16,51 @@ const MIN_FILL_MS = 3_000;
 const UNITS_MAX = 500;
 const RENT_MAX = 10_000_000;
 
+/** Fields the visitor has already used: focus inside the form, or any value away from its default. */
+function isTouched(form: HTMLFormElement): boolean {
+  if (form.matches(':focus-within')) return true;
+  return [...form.elements].some((el) => {
+    if (el instanceof HTMLInputElement) {
+      if (el.type === 'hidden') return false;
+      return el.type === 'radio' || el.type === 'checkbox' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue;
+    }
+    return el instanceof HTMLTextAreaElement && el.value !== el.defaultValue;
+  });
+}
+
+/**
+ * Never leaves a half-enhanced form behind: if anything throws while wiring up, every listener is
+ * removed and the form is handed back as the plain POST form ([data-lf-fallback], see LeadForm.astro).
+ */
 function initLeadForm(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>('form');
   if (!form || root.dataset.enhanced) return;
+  // The inline guard already gave up waiting and the visitor is using the plain form: leave it alone.
+  if ('lfFallback' in root.dataset && isTouched(form)) return;
 
+  const wiring = new AbortController();
+  try {
+    enhance(root, form, wiring.signal);
+    delete root.dataset.lfFallback;
+  } catch (error) {
+    wiring.abort();
+    delete root.dataset.enhanced;
+    root.dataset.lfFallback = '';
+    form.noValidate = false;
+    root.querySelectorAll<HTMLElement>('[data-lf-step]').forEach((step) => {
+      step.removeAttribute('data-lf-inactive');
+    });
+    console.error('[LeadForm] could not initialise; using the plain form instead.', error);
+  }
+}
+
+function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal): void {
   const messages: Record<string, string> = JSON.parse(root.dataset.messages ?? '{}');
   const endpoint = root.dataset.endpoint ?? '';
   const thanksUrl = root.dataset.thanks ?? '';
   const honeypotName = root.dataset.honeypot ?? 'website';
 
   const steps = [...root.querySelectorAll<HTMLElement>('[data-lf-step]')];
-  const progress = root.querySelector<HTMLElement>('[data-lf-progress]');
   const progressText = root.querySelector<HTMLElement>('[data-lf-progress-text]');
   const progressBars = [...root.querySelectorAll<HTMLElement>('[data-lf-bar]')];
   const status = root.querySelector<HTMLElement>('[data-lf-status]');
@@ -48,7 +82,7 @@ function initLeadForm(root: HTMLElement): void {
   function check(name: FieldName): string | null {
     switch (name) {
       case 'property_type':
-        return form!.querySelector('[name="property_type"]:checked') ? null : 'property_type';
+        return form.querySelector('[name="property_type"]:checked') ? null : 'property_type';
       case 'location':
         return text('location').length >= 2 ? null : 'location';
       case 'units': {
@@ -120,7 +154,7 @@ function initLeadForm(root: HTMLElement): void {
   function showStep(index: number, moveFocus: boolean): void {
     current = index;
     steps.forEach((step, i) => {
-      step.hidden = i !== index;
+      step.toggleAttribute('data-lf-inactive', i !== index);
     });
     if (progressText) {
       const text = (messages.progress ?? '')
@@ -172,7 +206,7 @@ function initLeadForm(root: HTMLElement): void {
     if (!validateStep(1, true)) return;
     if (alertBox) alertBox.hidden = true;
 
-    const data = new FormData(form!);
+    const data = new FormData(form);
     const honeypot = String(data.get(honeypotName) ?? '');
     const tooFast = firstInteraction === 0 || performance.now() - firstInteraction < MIN_FILL_MS;
     if (honeypot !== '' || tooFast) {
@@ -213,7 +247,7 @@ function initLeadForm(root: HTMLElement): void {
     const query = new URLSearchParams(window.location.search);
     const type = query.get('type');
     if (type && PROPERTY_TYPES.includes(type)) {
-      const radio = form!.querySelector<HTMLInputElement>(`[name="property_type"][value="${type}"]`);
+      const radio = form.querySelector<HTMLInputElement>(`[name="property_type"][value="${type}"]`);
       if (radio) radio.checked = true;
     }
     const setNumber = (param: string, name: string, max: number) => {
@@ -233,10 +267,6 @@ function initLeadForm(root: HTMLElement): void {
   // --- wire up ---------------------------------------------------------------
   root.dataset.enhanced = 'true';
   form.noValidate = true;
-  root.querySelectorAll<HTMLElement>('[data-lf-js]').forEach((el) => {
-    el.hidden = false;
-  });
-  if (progress) progress.hidden = false;
   const pageUrl = control('page_url');
   if (pageUrl) pageUrl.value = window.location.href.split('#')[0] ?? '';
   prefill();
@@ -246,47 +276,63 @@ function initLeadForm(root: HTMLElement): void {
     if (firstInteraction === 0) firstInteraction = performance.now();
   };
   for (const type of ['pointerdown', 'keydown', 'input', 'focusin'] as const) {
-    root.addEventListener(type, markInteraction, { passive: true });
+    root.addEventListener(type, markInteraction, { passive: true, signal });
   }
 
-  root.querySelector('[data-lf-next]')?.addEventListener('click', next);
-  root.querySelector('[data-lf-back]')?.addEventListener('click', () => showStep(0, true));
+  root.querySelector('[data-lf-next]')?.addEventListener('click', next, { signal });
+  root.querySelector('[data-lf-back]')?.addEventListener('click', () => showStep(0, true), { signal });
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (sending) return;
-    if (current === 0) next();
-    else void send();
-  });
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      if (sending) return;
+      if (current === 0) next();
+      else void send();
+    },
+    { signal },
+  );
 
   // Enter in a step-1 field means "next", also where implicit submission is unavailable.
-  steps[0]?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.isComposing) return;
-    event.preventDefault();
-    next();
-  });
+  steps[0]?.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.isComposing) return;
+      event.preventDefault();
+      next();
+    },
+    { signal },
+  );
 
   // Re-validate a field once it has been left, and clear its error as soon as it is fixed.
   const allFields: readonly string[] = STEP_FIELDS.flat();
   const fieldOf = (target: EventTarget | null): FieldName | null =>
     target instanceof HTMLInputElement && allFields.includes(target.name) ? (target.name as FieldName) : null;
-  form.addEventListener('focusout', (event) => {
-    const name = fieldOf(event.target);
-    if (!name || name === 'property_type' || name === 'consent') return;
-    const el = control(name);
-    if (el && (el.value.trim() !== '' || el.getAttribute('aria-invalid') === 'true')) setError(name, check(name));
-  });
+  form.addEventListener(
+    'focusout',
+    (event) => {
+      const name = fieldOf(event.target);
+      if (!name || name === 'property_type' || name === 'consent') return;
+      const el = control(name);
+      if (el && (el.value.trim() !== '' || el.getAttribute('aria-invalid') === 'true')) setError(name, check(name));
+    },
+    { signal },
+  );
   const clearWhenFixed = (event: Event) => {
     const name = fieldOf(event.target);
     if (name && invalidTarget(name)?.getAttribute('aria-invalid') === 'true' && !check(name)) setError(name, null);
   };
-  form.addEventListener('input', clearWhenFixed);
-  form.addEventListener('change', clearWhenFixed);
+  form.addEventListener('input', clearWhenFixed, { signal });
+  form.addEventListener('change', clearWhenFixed, { signal });
 
   // Returning via the back button (bfcache) must not leave the button stuck in its busy state.
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) setBusy(false);
-  });
+  window.addEventListener(
+    'pageshow',
+    (event) => {
+      if (event.persisted) setBusy(false);
+    },
+    { signal },
+  );
 }
 
 document.querySelectorAll<HTMLElement>('[data-lead-form]').forEach(initLeadForm);

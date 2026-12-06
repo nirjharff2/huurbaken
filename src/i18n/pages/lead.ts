@@ -7,7 +7,7 @@ import type { Lang } from '@/i18n/config';
 const nl = {
   form: {
     compactHeading: 'Ontvang binnen {hours} uur een indicatief bod',
-    fullHeading: 'Vraag uw indicatieve bod aan',
+    fullHeading: 'Uw aanvraag in twee stappen',
     fullIntro: 'Eerst uw vastgoed, daarna uw contactgegevens.',
     progress: 'Stap {current} van {total}',
     optional: 'optioneel',
@@ -24,7 +24,8 @@ const nl = {
       /** Compact variant; each must be contained in the full label (it stays the accessible name). */
       shortOptions: {
         apartment: 'Appartement',
-        house: 'Eengezinswoning',
+        // Soft hyphen: in narrow cards the word breaks as "Eengezins-woning", never mid-syllable.
+        house: 'Eengezins\u00ADwoning',
         multi_unit: 'Complex',
         mixed_use: 'Woon-winkelpand',
         portfolio: 'Portefeuille',
@@ -58,7 +59,7 @@ const nl = {
     honeypot: 'Laat dit veld leeg',
     next: 'Volgende stap',
     back: 'Terug',
-    submit: 'Vraag mijn indicatieve bod aan',
+    submit: 'Vraag mijn bod aan',
     sending: 'Bezig met verzenden…',
     reassurance: ['Gratis en vrijblijvend', 'Uw huurders blijven', 'Discreet'],
     errors: {
@@ -105,7 +106,7 @@ const nl = {
 const en: typeof nl = {
   form: {
     compactHeading: 'Get an indicative offer within {hours} hours',
-    fullHeading: 'Request your indicative offer',
+    fullHeading: 'Your request in two steps',
     fullIntro: 'First your property, then your contact details.',
     progress: 'Step {current} of {total}',
     optional: 'optional',
@@ -127,7 +128,7 @@ const en: typeof nl = {
         portfolio: 'Portfolio',
       },
     },
-    location: { label: 'City or postcode', placeholder: 'E.g. Arnhem or 6811 AB' },
+    location: { label: 'Town or postcode', placeholder: 'E.g. Arnhem or 6811 AB' },
     units: { label: 'Number of rented homes', shortLabel: 'Number of homes' },
     monthlyRent: {
       label: 'Total basic rent per month (EUR)',
@@ -155,12 +156,12 @@ const en: typeof nl = {
     honeypot: 'Leave this field empty',
     next: 'Next step',
     back: 'Back',
-    submit: 'Request my indicative offer',
+    submit: 'Request my offer',
     sending: 'Sending…',
     reassurance: ['Free and without obligation', 'Your tenants stay', 'Discreet'],
     errors: {
       property_type: 'Choose what you would like to sell.',
-      location: 'Enter a city or postcode.',
+      location: 'Enter a town or postcode.',
       units: 'Enter a number from 1 to 500.',
       monthly_rent: 'Enter an amount in whole euros, or leave this field empty.',
       name: 'Enter your name.',

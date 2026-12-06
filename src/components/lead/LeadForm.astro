@@ -59,7 +59,7 @@ const legendClass = [
   'font-display text-h4 w-full p-0 text-heading',
   // Programmatic focus target after a step change (full variant): calm cue instead of the outline box.
   'decoration-beacon-500 decoration-2 underline-offset-4 outline-none focus-visible:underline',
-  full ? 'mb-4' : 'mb-2.5 in-data-enhanced:sr-only',
+  full ? 'mb-4' : 'lf-wizard-sr mb-2.5',
 ];
 ---
 
@@ -76,7 +76,7 @@ const legendClass = [
 >
   <div class:list={['card tone-light', full ? 'p-6 @lg:p-8 @3xl:p-10' : 'p-5 @md:p-7']}>
     <h2 class:list={['text-heading hyphens-auto', full ? 'text-h3' : 'text-[1.125rem] leading-snug @[27rem]:text-h4 @md:text-h3']}>{heading}</h2>
-    {full && <p class="mt-2 max-w-prose text-muted">{t.fullIntro}</p>}
+    {full && <p data-lf-nojs class="mt-2 max-w-prose text-muted">{t.fullIntro}</p>}
 
     <form
       class:list={['relative', full ? 'mt-6' : 'mt-3.5']}
@@ -85,7 +85,7 @@ const legendClass = [
       data-endpoint-missing={provider.id === 'none' ? '' : undefined}
       accept-charset="UTF-8"
     >
-      <div data-lf-progress hidden class:list={[full ? 'mb-6' : 'mb-3 flex items-center gap-3']}>
+      <div data-lf-progress data-lf-js class:list={[full ? 'mb-6' : 'mb-3 flex items-center gap-3']}>
         <p
           data-lf-progress-text
           aria-live={full ? 'polite' : undefined}
@@ -93,7 +93,7 @@ const legendClass = [
           data-lf-step-focus={full ? undefined : ''}
           class="text-sm font-semibold text-muted decoration-beacon-500 decoration-2 underline-offset-4 outline-none focus-visible:text-heading focus-visible:underline"
         >
-          {t.progress.replace('{current}', '1').replace('{total}', '2')}
+          {t.progress.replace('{current}', '1').replace('{total}', '2')}{full ? '' : ` · ${t.steps.property}`}
         </p>
         <div class:list={['flex gap-1.5', full ? 'mt-2' : 'min-w-12 flex-1']} aria-hidden="true">
           <span data-lf-bar data-active class="h-1.5 flex-1 rounded-full bg-sand-200 transition-colors duration-300 data-active:bg-beacon-500"></span>
@@ -101,6 +101,7 @@ const legendClass = [
         </div>
       </div>
 
+      <div data-lf-steps>
       <!-- Step 1: the property -->
       <fieldset data-lf-step class="min-w-0">
         <legend
@@ -112,7 +113,7 @@ const legendClass = [
 
         <div class:list={['grid grid-cols-1', gap]}>
           <div>
-            <p id={fid('type-label')} class:list={[labelClass, !full && 'in-data-enhanced:sr-only']}>{t.propertyType.label}</p>
+            <p id={fid('type-label')} class:list={[labelClass, !full && 'lf-wizard-sr']}>{t.propertyType.label}</p>
             <div
               role="radiogroup"
               aria-labelledby={fid('type-label')}
@@ -214,7 +215,7 @@ const legendClass = [
           </div>
         </div>
 
-        <div data-lf-js hidden class:list={[full ? 'mt-7' : 'mt-4']}>
+        <div data-lf-js class:list={[full ? 'mt-7' : 'mt-4']}>
           <button type="button" data-lf-next class:list={['btn btn-primary btn-block', full && 'btn-lg']}>
             {t.next}
             <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
@@ -223,7 +224,7 @@ const legendClass = [
       </fieldset>
 
       <!-- Step 2: contact details -->
-      <fieldset data-lf-step class:list={['min-w-0', full ? 'mt-9' : 'mt-7', 'in-data-enhanced:mt-0']}>
+      <fieldset data-lf-step class:list={['min-w-0', full ? 'mt-9' : 'mt-7']}>
         <legend
           id={fid('step-details')}
           data-lf-legend
@@ -347,15 +348,15 @@ const legendClass = [
             {t.failure.title}
           </p>
           <p class="mt-1.5">{t.failure.body}</p>
-          <p class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-            <span>{t.failure.callLabel} <a class="link whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a></span>
-            <span>{t.failure.mailLabel} <a class="link break-all" href={`mailto:${company.email}`}>{company.email}</a></span>
+          <p class="mt-0.5 flex flex-wrap gap-x-5">
+            <span class="inline-flex items-center gap-1.5">{t.failure.callLabel} <a class="link inline-flex min-h-11 items-center whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a></span>
+            <span class="inline-flex items-center gap-1.5">{t.failure.mailLabel} <a class="link inline-flex min-h-11 items-center break-all" href={`mailto:${company.email}`}>{company.email}</a></span>
           </p>
-          <button type="submit" class="btn btn-dark btn-sm mt-3.5">{t.failure.retry}</button>
+          <button type="submit" class="btn btn-dark btn-sm mt-1.5 min-h-11">{t.failure.retry}</button>
         </div>
 
         <div class:list={['flex items-center gap-2', full ? 'mt-7 flex-wrap-reverse' : 'mt-4']}>
-          <button type="button" data-lf-js data-lf-back hidden class:list={['btn', full ? 'btn-ghost btn-lg' : 'btn-outline w-12 flex-none px-0']}>
+          <button type="button" data-lf-js data-lf-back class:list={['btn', full ? 'btn-ghost btn-lg' : 'btn-outline w-12 flex-none px-0']}>
             <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg>
             <span class:list={[!full && 'sr-only']}>{t.back}</span>
           </button>
@@ -367,6 +368,7 @@ const legendClass = [
           </button>
         </div>
       </fieldset>
+      </div>
 
       <input type="hidden" name="source" value={source} />
       <input type="hidden" name="lang" value={lang} />
@@ -394,6 +396,87 @@ const legendClass = [
     </ul>
   </div>
 </div>
+
+<style is:global>
+  /*
+   * Wizard layout without layout shift: the layout marks <html class="js"> before first paint,
+   * so the two-step layout is applied in CSS already and the script only confirms it ([data-enhanced]).
+   * Without JS none of this matches and the plain two-fieldset form shows. The same plain form comes
+   * back via [data-lf-fallback] when the script never initialises the form (inline guard below).
+   */
+  html:not(.js) [data-lead-form]:not([data-enhanced]) [data-lf-js],
+  [data-lead-form][data-lf-fallback]:not([data-enhanced]) [data-lf-js] {
+    display: none !important;
+  }
+  /* The step that is not current; before the script runs that is step 2. */
+  html.js [data-lead-form]:not([data-enhanced], [data-lf-fallback]) [data-lf-step] ~ [data-lf-step],
+  [data-lead-form][data-enhanced] [data-lf-step][data-lf-inactive],
+  :is(html.js [data-lead-form]:not([data-lf-fallback]), [data-lead-form][data-enhanced]) [data-lf-nojs] {
+    display: none;
+  }
+  /*
+   * Compact sits in heroes whose height follows the card: both steps share one grid cell, so the card
+   * always has the height of the taller step and nothing below it moves when the step changes.
+   * visibility: hidden keeps the other step out of the tab order and the accessibility tree.
+   */
+  :is(html.js [data-lead-form]:not([data-lf-fallback]), [data-lead-form][data-enhanced])[data-variant='compact'] [data-lf-steps] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(html.js [data-lead-form]:not([data-lf-fallback]), [data-lead-form][data-enhanced])[data-variant='compact'] [data-lf-step][data-lf-step] {
+    display: block;
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+  html.js [data-lead-form][data-variant='compact']:not([data-enhanced], [data-lf-fallback]) [data-lf-step] ~ [data-lf-step],
+  [data-lead-form][data-variant='compact'][data-enhanced] [data-lf-step][data-lf-inactive] {
+    visibility: hidden;
+  }
+  :is(html.js [data-lead-form]:not([data-lf-fallback]), [data-lead-form][data-enhanced]) [data-lf-step] ~ [data-lf-step] {
+    margin-top: 0;
+  }
+  :is(html.js [data-lead-form]:not([data-lf-fallback]), [data-lead-form][data-enhanced]) .lf-wizard-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+</style>
+
+<script is:inline>
+  // Guard: the wizard layout above is painted before the module script has run. If that script never
+  // initialises a form (failed request, runtime error, very slow network), hand the plain POST form back.
+  // Module scripts run before DOMContentLoaded, so a form without [data-enhanced] by then was not initialised.
+  (function () {
+    if (window.__leadFormGuard) return;
+    window.__leadFormGuard = true;
+    var doc = document;
+    function revert() {
+      doc.querySelectorAll('[data-lead-form]:not([data-enhanced])').forEach(function (root) {
+        root.setAttribute('data-lf-fallback', '');
+      });
+    }
+    function check() {
+      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', revert);
+      else revert();
+    }
+    check();
+    setTimeout(revert, 3000);
+    // A failed script request does not bubble; catch it in the capture phase.
+    window.addEventListener(
+      'error',
+      function (event) {
+        if (event.target && event.target.tagName === 'SCRIPT') check();
+      },
+      true,
+    );
+  })();
+</script>
 
 <script>
   import './lead-form.client';

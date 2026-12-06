@@ -93,6 +93,7 @@ Both are self-hosted (latin + latin-ext subsets, preloaded, metric-matched fallb
 - A rule-of-thumb calculator ("what is a rented home worth?") hands its numbers to the form through the query string.
 - Spam protection without a captcha: honeypot plus a minimum-time check.
 - Provider-agnostic: the form POSTs to `PUBLIC_FORM_ENDPOINT` (FormSubmit, Web3Forms, Formspree or your own API; provider quirks are isolated in [`src/components/lead/provider.ts`](src/components/lead/provider.ts)). A failed request never shows a fake success: the visitor keeps their input and gets phone and e-mail as a fallback.
+- On the live site submissions go to [FormSubmit](https://formsubmit.co), which forwards them by e-mail. The endpoint is the repository variable `PUBLIC_FORM_ENDPOINT`; changing the inbox or the provider is that one variable plus a re-run of the deploy workflow.
 
 ## SEO, AEO and GEO
 

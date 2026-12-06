@@ -174,7 +174,7 @@ const SERVICE_COPY: Record<Lang, { name: string; serviceType: string; descriptio
   en: {
     name: 'Purchase of rented homes and buildings',
     serviceType: 'Purchase of tenanted residential property',
-    description: `${company.name} buys rented homes, apartments and residential buildings across the Netherlands directly from the owner, in rented state and without a financing condition. An indicative offer follows within ${company.stats.offerHours} hours; the seller pays no broker commission.`,
+    description: `${company.name} buys rented homes, apartments and residential buildings across the Netherlands directly from the owner, in rented state and without a financing condition. An indicative offer follows within ${company.stats.offerHours} hours; the seller pays no estate agent fees.`,
     offer: 'Free indicative offer without obligation',
   },
 };

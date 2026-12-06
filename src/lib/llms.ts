@@ -85,7 +85,7 @@ const euro = (lang: Lang, amount: number) =>
   new Intl.NumberFormat(INTL_LOCALE[lang], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
 
 export const summary: Record<Lang, string> = {
-  en: `${company.name} buys rented homes and buildings in the Netherlands directly from their owners. Tenants stay, owners receive an indicative offer within ${company.stats.offerHours} hours and pay no broker fees.`,
+  en: `${company.name} buys rented homes and buildings in the Netherlands directly from their owners. Tenants stay, owners receive an indicative offer within ${company.stats.offerHours} hours and pay no estate agent fees.`,
   nl: `${company.name} koopt verhuurde woningen en gebouwen in Nederland rechtstreeks van eigenaren. Huurders blijven wonen, eigenaren ontvangen binnen ${company.stats.offerHours} uur een indicatief bod en betalen geen makelaarskosten.`,
 };
 
@@ -113,7 +113,7 @@ export function keyFacts(lang: Lang): string[] {
     `${company.legalName} is a German property investor, founded in ${company.founded} in ${company.hq.city.en}, with a Dutch office in ${company.nlOffice.city.en}.`,
     `${company.name} buys rented residential property in rented state: apartments, family homes, multi-unit buildings, mixed-use buildings and portfolios, from ${s.minUnits} to ${s.maxUnits} homes and from ${euro(lang, s.minDealEuro)} to ${euro(lang, s.maxDealEuro)} per transaction, anywhere in the Netherlands.`,
     `Owners receive an indicative offer within ${s.offerHours} hours (two working days); from first contact to transfer at the notary takes ${s.avgWeeksToClose} weeks on average.`,
-    `Selling to ${company.name} costs the seller ${euro(lang, s.sellerFeeEuro)}: no broker commission, and ${company.name} buys "kosten koper" (the buyer pays transfer tax and notary fees).`,
+    `Selling to ${company.name} costs the seller ${euro(lang, s.sellerFeeEuro)}: no estate agent fees, and ${company.name} buys "kosten koper" (the buyer pays transfer tax and notary fees).`,
     `${company.name} buys with its own funds, without a financing condition, and holds the homes for the long term.`,
     `Tenants stay: lease, rent and deposit continue unchanged (under Dutch law a sale does not break a lease, article 7:226 of the Dutch Civil Code).`,
     `Since ${company.founded} ${company.name} has bought more than ${s.unitsBought} homes in ${s.municipalities} Dutch municipalities.`,

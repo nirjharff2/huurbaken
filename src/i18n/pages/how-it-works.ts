@@ -245,14 +245,14 @@ const en: typeof nl = {
   costs: {
     eyebrow: 'Costs',
     title: 'What does selling to Huurbaken cost?',
-    lead: 'Nothing. Selling to Huurbaken costs you, the owner, €0. You pay no broker commission and nothing for the valuation or the viewing. The offer you receive is the amount the notary pays out to you on the day of transfer, after any mortgage has been repaid.',
+    lead: 'Nothing. Selling to Huurbaken costs you, the owner, €0. You pay no estate agent fees and nothing for the valuation or the viewing. The offer you receive is the amount the notary pays out to you on the day of transfer, after any mortgage has been repaid.',
     term: 'Huurbaken buys “kosten koper”, the Dutch term for buyer’s costs. It means the buyer pays the transfer tax, the notary’s fees and the land-registry costs.',
     table: {
       caption: 'Who pays what when you sell to Huurbaken?',
       colItem: 'Cost',
       colPayer: 'Who pays',
       rows: [
-        { item: 'Broker commission', payer: 'No one', note: 'You sell directly, without a broker.', seller: false },
+        { item: 'Estate agent fees', payer: 'No one', note: 'You sell directly, without an estate agent.', seller: false },
         { item: 'Valuation and viewing', payer: 'Huurbaken', note: '', seller: false },
         { item: 'Notary and land registry', payer: 'Huurbaken', note: '', seller: false },
         { item: 'Transfer tax', payer: 'Huurbaken', note: '', seller: false },

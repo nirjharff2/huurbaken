@@ -81,7 +81,7 @@ const nl = {
 const en: typeof nl = {
   meta: {
     title: 'Sell rented property in the Netherlands: request an offer',
-    description: `Sell rented property in the Netherlands: request an offer in two minutes. Huurbaken sends an indicative offer within ${hours} hours. Free, no broker fees.`,
+    description: `Sell rented property in the Netherlands: request an offer in two minutes. Huurbaken sends an indicative offer within ${hours} hours. Free, no estate agent fees.`,
   },
   hero: {
     eyebrow: 'Free and without obligation',
@@ -108,7 +108,7 @@ const en: typeof nl = {
     promisesTitle: 'What you can count on',
     promises: [
       'Free and without obligation',
-      'No broker fees',
+      'No estate agent fees',
       'Your tenants stay in their homes',
       'Discreet, never on property portals',
     ],
@@ -141,7 +141,7 @@ const en: typeof nl = {
       },
       {
         q: 'What happens to my details?',
-        a: `<p>Huurbaken uses your details only to prepare the offer and to contact you. We do not sell them and do not share them with brokers or other parties. Your tenants hear nothing about your request. Read more in our <a class="link" href="${href('privacy', 'en')}">privacy statement</a>.</p>`,
+        a: `<p>Huurbaken uses your details only to prepare the offer and to contact you. We do not sell them and do not share them with estate agents or other parties. Your tenants hear nothing about your request. Read more in our <a class="link" href="${href('privacy', 'en')}">privacy statement</a>.</p>`,
       },
       {
         q: 'Am I committed to anything when I request an offer?',

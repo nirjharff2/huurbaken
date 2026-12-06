@@ -218,7 +218,7 @@ const en: typeof nl = {
         },
         {
           q: 'What does selling to Huurbaken cost me?',
-          a: '<p>Selling to Huurbaken costs you €0 in seller fees. You pay no broker commission, because Huurbaken is the buyer itself. Huurbaken also buys <em lang="nl">kosten koper</em>, a Dutch term meaning the buyer pays the transfer tax and the notary’s fees for the transfer. The offer is free as well. Only costs tied to your own situation, such as discharging a mortgage or your own tax advice, remain yours.</p>',
+          a: '<p>Selling to Huurbaken costs you €0 in seller fees. You pay no estate agent fees, because Huurbaken is the buyer itself. Huurbaken also buys <em lang="nl">kosten koper</em>, a Dutch term meaning the buyer pays the transfer tax and the notary’s fees for the transfer. The offer is free as well. Only costs tied to your own situation, such as discharging a mortgage or your own tax advice, remain yours.</p>',
         },
         {
           q: 'Is the offer without obligation?',
@@ -266,7 +266,7 @@ const en: typeof nl = {
         },
         {
           q: 'Is Huurbaken an estate agent?',
-          a: '<p>No, Huurbaken is not an estate agent or broker; it is the buyer itself. We do not act as an intermediary or look for another buyer: Huurbaken buys with its own funds and becomes the owner. That is why you pay no commission and your property does not need to appear on a property site. You deal with one party, from the first offer to the transfer at the civil-law notary.</p>',
+          a: '<p>No, Huurbaken is not an estate agent; it is the buyer itself. We do not act as an intermediary or look for another buyer: Huurbaken buys with its own funds and becomes the owner. That is why you pay no commission and your property does not need to appear on a property site. You deal with one party, from the first offer to the transfer at the civil-law notary.</p>',
         },
         {
           q: 'Why does a German company buy homes in the Netherlands?',

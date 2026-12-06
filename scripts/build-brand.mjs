@@ -201,7 +201,7 @@ const OG_COPY = {
   en: {
     headline: ['Sell your rented', 'property directly.'],
     promise: 'Your tenants stay.',
-    footer: 'Indicative offer within 48 hours · no broker fees',
+    footer: 'Indicative offer within 48 hours · no estate agent fees',
   },
 };
 

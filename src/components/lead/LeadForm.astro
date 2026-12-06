@@ -459,9 +459,10 @@ const legendClass = [
     if (window.__leadFormGuard) return;
     window.__leadFormGuard = true;
     var doc = document;
+    // The module marks a form it has initialised with the property `leadFormReady` (no DOM write on load).
     function revert() {
       doc.querySelectorAll('[data-lead-form]:not([data-enhanced], [data-lf-fallback])').forEach(function (root) {
-        root.setAttribute('data-lf-fallback', '');
+        if (!root.leadFormReady) root.setAttribute('data-lf-fallback', '');
       });
     }
     function check() {
@@ -473,7 +474,7 @@ const legendClass = [
     function onIntent(event) {
       var target = event.target;
       var root = target && target.closest && target.closest('[data-lead-form]');
-      if (!root || root.hasAttribute('data-enhanced') || root.hasAttribute('data-lf-fallback')) return;
+      if (!root || root.leadFormReady || root.hasAttribute('data-enhanced') || root.hasAttribute('data-lf-fallback')) return;
       var viaNext = event.type === 'click';
       if (viaNext && !target.closest('[data-lf-next]')) return;
       root.setAttribute('data-lf-fallback', 'user');

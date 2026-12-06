@@ -28,22 +28,26 @@ function isTouched(form: HTMLFormElement): boolean {
   });
 }
 
+/** `leadFormReady` is set on init without touching the DOM; the inline guard in LeadForm.astro reads it. */
+interface LeadFormRoot extends HTMLElement {
+  leadFormReady?: boolean;
+}
+
 /**
- * Never leaves a half-enhanced form behind: if anything throws while wiring up, every listener is
- * removed and the form is handed back as the plain POST form ([data-lf-fallback], see LeadForm.astro).
+ * Never leaves a half-enhanced form behind: if anything throws while wiring up or when the wizard is
+ * switched on, every listener is removed and the form is handed back as the plain POST form
+ * ([data-lf-fallback], see LeadForm.astro).
  */
-function initLeadForm(root: HTMLElement): void {
+function initLeadForm(root: LeadFormRoot): void {
   const form = root.querySelector<HTMLFormElement>('form');
-  if (!form || root.dataset.enhanced) return;
+  if (!form || root.leadFormReady || root.dataset.enhanced) return;
   // The inline guard already handed out the plain form and the visitor is using it: leave it alone.
   if (root.dataset.lfFallback === 'user' || ('lfFallback' in root.dataset && isTouched(form))) return;
 
   const wiring = new AbortController();
-  try {
-    enhance(root, form, wiring.signal);
-    delete root.dataset.lfFallback;
-  } catch (error) {
+  const giveUp = (error: unknown) => {
     wiring.abort();
+    root.leadFormReady = false;
     delete root.dataset.enhanced;
     root.dataset.lfFallback = '';
     form.noValidate = false;
@@ -51,10 +55,22 @@ function initLeadForm(root: HTMLElement): void {
       step.removeAttribute('data-lf-inactive');
     });
     console.error('[LeadForm] could not initialise; using the plain form instead.', error);
+  };
+  try {
+    enhance(root, form, wiring.signal, giveUp);
+    root.leadFormReady = true;
+    if ('lfFallback' in root.dataset) delete root.dataset.lfFallback;
+  } catch (error) {
+    giveUp(error);
   }
 }
 
-function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal): void {
+function enhance(
+  root: HTMLElement,
+  form: HTMLFormElement,
+  signal: AbortSignal,
+  giveUp: (error: unknown) => void,
+): void {
   const messages: Record<string, string> = JSON.parse(root.dataset.messages ?? '{}');
   const endpoint = root.dataset.endpoint ?? '';
   const thanksUrl = root.dataset.thanks ?? '';
@@ -73,6 +89,7 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
   let current = 0;
   let sending = false;
   let firstInteraction = 0;
+  let activated = false;
 
   const control = (name: string) =>
     form.querySelector<HTMLInputElement>(`[name="${name}"]`);
@@ -153,6 +170,11 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
 
   function showStep(index: number, moveFocus: boolean): void {
     current = index;
+    if (!activated) {
+      activated = true;
+      root.dataset.enhanced = 'true';
+      form.noValidate = true;
+    }
     steps.forEach((step, i) => {
       step.toggleAttribute('data-lf-inactive', i !== index);
     });
@@ -162,7 +184,8 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
         .replace('{total}', String(steps.length));
       // Variants that hide the step legend visually name the step in the progress line instead.
       const title = steps[index]?.querySelector('[data-lf-legend]')?.textContent?.trim();
-      progressText.textContent = 'progressTitle' in root.dataset && title ? `${text} · ${title}` : text;
+      const line = 'progressTitle' in root.dataset && title ? `${text} · ${title}` : text;
+      if (progressText.textContent?.trim() !== line) progressText.textContent = line;
     }
     progressBars.forEach((bar, i) => bar.toggleAttribute('data-active', i <= index));
     if (moveFocus) {
@@ -206,6 +229,8 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
     if (!validateStep(1, true)) return;
     if (alertBox) alertBox.hidden = true;
 
+    const pageUrl = control('page_url');
+    if (pageUrl) pageUrl.value = window.location.href.split('#')[0] ?? '';
     const data = new FormData(form);
     const honeypot = String(data.get(honeypotName) ?? '');
     const tooFast = firstInteraction === 0 || performance.now() - firstInteraction < MIN_FILL_MS;
@@ -265,26 +290,52 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
   }
 
   // --- wire up ---------------------------------------------------------------
-  root.dataset.enhanced = 'true';
-  form.noValidate = true;
-  const pageUrl = control('page_url');
-  if (pageUrl) pageUrl.value = window.location.href.split('#')[0] ?? '';
+  // On load nothing is written to the DOM: the server markup plus the pre-paint CSS (html.js) already
+  // show step 1 of the wizard. The attributes that confirm it ([data-enhanced], novalidate, the inactive
+  // step) are written on the first interaction, or when the browser is idle, whichever comes first.
+  /** False when the wizard could not be switched on; the form is the plain POST form again by then. */
+  const activate = (): boolean => {
+    if (activated || signal.aborted) return !signal.aborted;
+    try {
+      showStep(current, false);
+    } catch (error) {
+      giveUp(error);
+    }
+    return !signal.aborted;
+  };
   prefill();
-  showStep(0, false);
+  if (!document.documentElement.classList.contains('js')) activate();
+  else if ('requestIdleCallback' in window) window.requestIdleCallback(activate, { timeout: 4000 });
+  else setTimeout(activate, 1500);
 
   const markInteraction = () => {
+    activate();
     if (firstInteraction === 0) firstInteraction = performance.now();
   };
   for (const type of ['pointerdown', 'keydown', 'input', 'focusin'] as const) {
     root.addEventListener(type, markInteraction, { passive: true, signal });
   }
 
-  root.querySelector('[data-lf-next]')?.addEventListener('click', next, { signal });
-  root.querySelector('[data-lf-back]')?.addEventListener('click', () => showStep(0, true), { signal });
+  root.querySelector('[data-lf-next]')?.addEventListener(
+    'click',
+    () => {
+      if (activate()) next();
+    },
+    { signal },
+  );
+  root.querySelector('[data-lf-back]')?.addEventListener(
+    'click',
+    () => {
+      if (activate()) showStep(0, true);
+    },
+    { signal },
+  );
 
   form.addEventListener(
     'submit',
     (event) => {
+      // If the wizard cannot be switched on, the browser's own submit goes ahead.
+      if (!activate()) return;
       event.preventDefault();
       if (sending) return;
       if (current === 0) next();
@@ -335,4 +386,7 @@ function enhance(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal):
   );
 }
 
+const initStart = performance.now();
 document.querySelectorAll<HTMLElement>('[data-lead-form]').forEach(initLeadForm);
+// Shows up in the DevTools Performance panel and in `performance.getEntriesByName('lead-form:init')`.
+performance.measure('lead-form:init', { start: initStart });

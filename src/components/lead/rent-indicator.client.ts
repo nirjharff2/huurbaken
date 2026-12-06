@@ -11,11 +11,8 @@ function initRentIndicator(root: HTMLElement): void {
   const cta = root.querySelector<HTMLAnchorElement>('[data-ri-cta]');
   if (!rentInput || !slider || !unitsInput || !cta) return;
 
-  const money = new Intl.NumberFormat(root.dataset.locale, {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  });
+  // Created on first use: on a normal load nothing is rendered, the server already did that.
+  let money: Intl.NumberFormat | undefined;
   const offerUrl = (cta.getAttribute('href') ?? '').split('?')[0] ?? '';
   const out = (key: string) => root.querySelector<HTMLElement>(`[data-ri-out="${key}"]`);
   const perHomeRow = root.querySelector<HTMLElement>('[data-ri-per-home]');
@@ -31,9 +28,11 @@ function initRentIndicator(root: HTMLElement): void {
     const rent = read(rentInput!);
     const units = read(unitsInput!);
     const result = indicativeValue(rent, units);
+    money ??= new Intl.NumberFormat(root.dataset.locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+    const format = money;
     const set = (key: string, value: number) => {
       const el = out(key);
-      if (el) el.textContent = money.format(value);
+      if (el) el.textContent = format.format(value);
     };
     set('annual', result.annual);
     set('low', result.low);
@@ -61,9 +60,13 @@ function initRentIndicator(root: HTMLElement): void {
     });
   }
 
-  // Browsers may restore earlier input on reload or back navigation.
-  slider.value = String(read(rentInput));
-  render();
+  // Browsers may restore earlier input on reload or back navigation; only then is there anything to
+  // update on load. Otherwise the server-rendered result stands and the DOM is left untouched.
+  const restored = [rentInput, slider, unitsInput].some((input) => input.value !== input.defaultValue);
+  if (restored) {
+    slider.value = String(read(rentInput));
+    render();
+  }
 }
 
 document.querySelectorAll<HTMLElement>('[data-rent-indicator]').forEach(initRentIndicator);

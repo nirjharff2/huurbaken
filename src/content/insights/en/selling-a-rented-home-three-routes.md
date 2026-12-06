@@ -4,7 +4,7 @@ description: "Sell rented property in the Netherlands in one of three ways: tena
 translationKey: three-routes
 published: 2026-11-18
 updated: 2026-11-27
-cover: rowHouses
+cover: keys
 summary: "There are three ways to sell a rented home in the Netherlands: with the tenant in place to an investor, vacant after the tenant has left of their own accord, or to the sitting tenant. The first is the quickest and easiest to plan. The second often brings the highest price, but the timing is not yours to set."
 takeaways:
   - "As a rule, a planned sale is not a ground for ending a tenancy."

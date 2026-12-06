@@ -4,7 +4,7 @@ description: "Verhuurde woning verkopen kan op drie manieren: in verhuurde staat
 translationKey: three-routes
 published: 2026-11-18
 updated: 2026-11-27
-cover: rowHouses
+cover: keys
 summary: "Een verhuurde woning verkopen kan op drie manieren: in verhuurde staat aan een belegger, leeg nadat de huurder uit zichzelf is vertrokken, of aan de zittende huurder. De eerste route is het snelst en het best te plannen. De tweede levert vaak de hoogste prijs op, maar het moment bepaalt u niet zelf."
 takeaways:
   - "Een voorgenomen verkoop is in de regel geen grond om de huur te beëindigen."

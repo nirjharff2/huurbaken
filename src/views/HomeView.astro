@@ -1,0 +1,255 @@
+---
+import HomeHero from '@/components/home/HomeHero.astro';
+import InsightsTeaser from '@/components/insights/InsightsTeaser.astro';
+import RentIndicator from '@/components/lead/RentIndicator.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import ComparisonTable from '@/components/ui/ComparisonTable.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import Icon, { type IconName } from '@/components/ui/Icon.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import StatGrid from '@/components/ui/StatGrid.astro';
+import Steps from '@/components/ui/Steps.astro';
+import Testimonial from '@/components/ui/Testimonial.astro';
+import { company } from '@/data/company';
+import { photos, type PhotoEntry } from '@/data/photos';
+import { INTL_LOCALE, type Lang } from '@/i18n/config';
+import dict from '@/i18n/pages/home';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { faqSchema, serviceSchema, webPageSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const cta = ui[lang].cta;
+
+const number = new Intl.NumberFormat(INTL_LOCALE[lang]);
+const euro = new Intl.NumberFormat(INTL_LOCALE[lang], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const stats = [
+  { value: `${company.stats.offerHours} ${t.stats.hoursUnit}`, ...t.stats.offer },
+  { value: euro.format(company.stats.sellerFeeEuro), ...t.stats.fees },
+  { value: `${company.stats.avgWeeksToClose} ${t.stats.weeksUnit}`, ...t.stats.weeks },
+  { value: `${number.format(company.stats.unitsBought)}+`, ...t.stats.units },
+];
+
+const featureIcons: IconName[] = ['key', 'handshake', 'shield-check'];
+
+// Two wide cards on the first row, three on the second (from lg); the first spans the row on tablets.
+const propertyTypes: { copy: { title: string; text: string }; photo: PhotoEntry; position: string }[] = [
+  { copy: t.buy.types.apartment, photo: photos.apartments, position: '70% 50%' },
+  { copy: t.buy.types.house, photo: photos.rowHouses, position: '65% 55%' },
+  { copy: t.buy.types.multiUnit, photo: photos.complex, position: '50% 62%' },
+  { copy: t.buy.types.mixedUse, photo: photos.mixedUse, position: '45% 55%' },
+  { copy: t.buy.types.portfolio, photo: photos.dutchCityAerial, position: '65% 55%' },
+];
+// `sizes` follow the rendered boxes: container halves/thirds from lg, viewport halves on tablets and the
+// 7rem thumbnail on phones (cropped by height, so it needs more pixels than its width suggests).
+const typeLayout = [
+  { cell: 'sm:col-span-2 lg:col-span-3', ratio: 'sm:[--ratio:2/1] lg:[--ratio:16/9]', sizes: '(min-width: 1280px) 560px, (min-width: 1024px) 45vw, (min-width: 640px) 92vw, 220px' },
+  { cell: 'lg:col-span-3', ratio: 'sm:[--ratio:4/3] lg:[--ratio:16/9]', sizes: '(min-width: 1280px) 560px, (min-width: 1024px) 45vw, (min-width: 640px) 46vw, 220px' },
+  { cell: 'lg:col-span-2', ratio: 'sm:[--ratio:4/3]', sizes: '(min-width: 1280px) 370px, (min-width: 1024px) 29vw, (min-width: 640px) 46vw, 220px' },
+];
+const typeWidths = [240, 360, 480, 768, 1080, 1440, 1920];
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="home"
+  jsonLd={[
+    webPageSchema({ lang, path: path('home', lang), title: t.meta.title, description: t.meta.description }),
+    serviceSchema(lang),
+    faqSchema(t.faq.items),
+  ]}
+>
+  <HomeHero lang={lang} />
+
+  <section class="container-x pt-14 pb-16 md:pt-16 lg:pt-20 lg:pb-24" aria-labelledby="stats-title">
+    <h2 id="stats-title" class="sr-only">{t.stats.title}</h2>
+    <StatGrid stats={stats} class="max-[359px]:grid-cols-1" />
+  </section>
+
+  <Section tone="white" ariaLabelledby="what-title">
+    <div class="grid gap-x-16 gap-y-7 lg:grid-cols-12" data-reveal>
+      <div class="lg:col-span-5">
+        <p class="eyebrow">{t.what.eyebrow}</p>
+        <h2 id="what-title" class="text-h2 mt-4">{t.what.title}</h2>
+      </div>
+      <div class="max-w-[42rem] lg:col-span-7">
+        <p class="text-lead">{t.what.answer}</p>
+        <p class="text-muted mt-5">{t.what.detail}</p>
+        <p class="mt-5"><a class="link inline-flex min-h-11 items-center" href={href('about', lang)}>{t.what.aboutLink}</a></p>
+      </div>
+    </div>
+    <ul class="mt-12 grid gap-5 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+      {
+        t.what.cards.map((card, index) => (
+          <li data-reveal style={`--reveal-delay:${index * 90}ms`}>
+            <FeatureCard icon={featureIcons[index]} title={card.title} text={card.text} />
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section ariaLabelledby="how-title">
+    <SectionHeading id="how-title" eyebrow={t.how.eyebrow} title={t.how.title} lead={t.how.lead} />
+    <div class="mt-12 lg:mt-16" data-reveal>
+      <Steps steps={t.how.steps} orientation="horizontal" />
+    </div>
+    <p class="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 lg:mt-12" data-reveal>
+      <a class="btn btn-primary" href={href('offer', lang)}>{cta.offer}</a>
+      <a class="link inline-flex min-h-11 items-center" href={href('howItWorks', lang)}>{t.how.link}</a>
+    </p>
+  </Section>
+
+  <Section tone="sand" ariaLabelledby="buy-title">
+    <SectionHeading id="buy-title" eyebrow={t.buy.eyebrow} title={t.buy.title} lead={t.buy.lead}>
+      <ul class="flex flex-wrap gap-2" aria-label={t.buy.criteriaLabel}>
+        {
+          t.buy.criteria.map((criterion) => (
+            <li class="chip bg-white">
+              <Icon name="check" size={14} />
+              {criterion}
+            </li>
+          ))
+        }
+      </ul>
+    </SectionHeading>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:mt-14 lg:grid-cols-6">
+      {
+        propertyTypes.map((type, index) => {
+          const layout = typeLayout[Math.min(index, 2)];
+          return (
+            <li
+              class:list={['card grid grid-cols-[7rem_minmax(0,1fr)] overflow-hidden sm:block', layout.cell]}
+              data-reveal
+              style={`--reveal-delay:${(index % 3) * 90}ms`}
+            >
+              <Photo
+                photo={type.photo}
+                lang={lang}
+                class={`h-full [--ratio:auto] sm:h-auto ${layout.ratio}`}
+                aspect="var(--ratio)"
+                position={type.position}
+                rounded={false}
+                sizes={layout.sizes}
+                widths={typeWidths}
+              />
+              <div class="self-center p-4 sm:p-6">
+                <h3 class="text-h4">{type.copy.title}</h3>
+                <p class="text-muted mt-1.5 text-sm sm:text-base">{type.copy.text}</p>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+    <p class="mt-8 -mb-2 lg:mt-10" data-reveal>
+      <a class="link inline-flex min-h-11 items-center" href={href('whatWeBuy', lang)}>{t.buy.link}</a>
+    </p>
+  </Section>
+
+  <Section ariaLabelledby="compare-title">
+    {/* "rechtstreeks" must not be hyphenated in the title: the heading breaks between words only. */}
+    <SectionHeading
+      id="compare-title"
+      class="[&_h2]:hyphens-manual"
+      eyebrow={t.compare.eyebrow}
+      title={t.compare.title}
+      lead={t.compare.lead}
+    />
+    <div class="mt-10 lg:mt-14" data-reveal>
+      <ComparisonTable caption={t.compare.caption} columns={t.compare.columns} rows={t.compare.rows} />
+    </div>
+    <div class="mt-10 grid gap-x-16 gap-y-6 lg:grid-cols-12 lg:items-center" data-reveal>
+      <p class="text-muted max-w-[42rem] lg:col-span-8">{t.compare.note}</p>
+      <p class="lg:col-span-4 lg:justify-self-end">
+        <a class="btn btn-primary" href={href('offer', lang)}>{cta.offer}</a>
+      </p>
+    </div>
+  </Section>
+
+  <Section tone="navy" ariaLabelledby="tenants-title">
+    <div class="grid gap-x-16 gap-y-12 lg:grid-cols-2 lg:items-center">
+      <div data-reveal>
+        <p class="eyebrow">{t.tenants.eyebrow}</p>
+        <h2 id="tenants-title" class="text-h2 mt-4">{t.tenants.title}</h2>
+        <p class="text-lead text-muted mt-5 max-w-[36rem]">{t.tenants.text}</p>
+        <CheckList items={t.tenants.checks} class="mt-8" />
+        <p class="mt-9">
+          <a class="btn btn-outline" href={href('tenants', lang)}>
+            {t.tenants.link}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </p>
+      </div>
+      <div class="relative pb-8 sm:pb-0" data-reveal style="--reveal-delay:120ms">
+        <Photo
+          photo={photos.tenantLiving}
+          lang={lang}
+          aspect="4/3"
+          position="50% 60%"
+          sizes="(min-width: 1280px) 540px, (min-width: 1024px) 43vw, 92vw"
+        />
+        <div class="card tone-light absolute bottom-0 left-4 flex items-center gap-3.5 py-3.5 pr-6 pl-5 sm:bottom-6 sm:left-6">
+          <span class="bg-beacon-500 ring-beacon-500/25 size-2.5 flex-none rounded-full ring-4" aria-hidden="true"></span>
+          <p class="text-sm leading-snug">
+            <strong class="text-heading block text-base">{t.tenants.lawTitle}</strong>
+            <span class="text-muted">{t.tenants.lawText}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </Section>
+
+  <div class="section-y bg-white">
+    <div class="container-x" data-reveal>
+      <RentIndicator lang={lang} />
+    </div>
+  </div>
+
+  <Section ariaLabelledby="stories-title">
+    <SectionHeading id="stories-title" eyebrow={t.stories.eyebrow} title={t.stories.title} lead={t.stories.lead} />
+    <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:mt-14 lg:grid-cols-3">
+      {
+        t.stories.items.map((story, index) => (
+          <li class:list={[index === 2 && 'md:max-lg:col-span-2']} data-reveal style={`--reveal-delay:${index * 90}ms`}>
+            <Testimonial quote={story.quote} name={story.name} detail={story.detail} initials={story.initials} />
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="insights-title">
+    <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6" data-reveal>
+      <SectionHeading id="insights-title" eyebrow={t.insights.eyebrow} title={t.insights.title} lead={t.insights.lead} />
+      <a class="btn btn-outline" href={href('insights', lang)}>
+        {t.insights.link}
+        <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+    <InsightsTeaser lang={lang} limit={3} class="mt-10 lg:mt-14" />
+  </Section>
+
+  <Section width="narrow" ariaLabelledby="faq-title">
+    <SectionHeading id="faq-title" eyebrow={t.faq.eyebrow} title={t.faq.title} />
+    <div class="mt-9" data-reveal>
+      <FaqList items={t.faq.items} openFirst name="faq-home" />
+    </div>
+    <p class="mt-7 -mb-2" data-reveal>
+      <a class="link inline-flex min-h-11 items-center" href={href('faq', lang)}>{t.faq.link}</a>
+    </p>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>

@@ -1,0 +1,112 @@
+---
+import LeadForm from '@/components/lead/LeadForm.astro';
+import Avatar from '@/components/ui/Avatar.astro';
+import BeaconRings from '@/components/ui/BeaconRings.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import Photo from '@/components/ui/Photo.astro';
+import { company } from '@/data/company';
+import { photos } from '@/data/photos';
+import type { Lang } from '@/i18n/config';
+import dict from '@/i18n/pages/home';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang].hero;
+// Head of Acquisitions, Netherlands: the person owners speak to first.
+const contact = company.team[1];
+// Inline list with "·" separators that vanish when an item wraps: each dot hangs in the gap before its item
+// and is clipped away at the start of a line (only the left edge clips, so focus rings stay whole).
+const dotList = 'flex min-w-0 flex-wrap -ml-1.5 pl-1.5 [clip-path:inset(-0.5rem_-0.5rem_-0.5rem_0)]';
+const dotLead = 'pr-[1.2em]';
+const dotItem =
+  "relative whitespace-nowrap before:absolute before:right-full before:w-[1.2em] before:text-center before:tracking-normal before:content-['·']";
+---
+<section class="relative overflow-hidden" aria-labelledby="home-title">
+  {/* BeaconRings positions itself relatively, so the offsets live on wrappers. Below lg the light sits in the top-right corner. */}
+  <div class="absolute -top-9 -right-9 w-[26rem] md:-top-12 md:-right-10 md:w-[36rem] lg:hidden">
+    <BeaconRings variant="quarter" class="text-navy-600" />
+  </div>
+
+  {/* Columns start at the top (not centred): a change in the form's height must never move the text. */}
+  <div
+    class="container-x relative grid gap-y-10 pt-10 md:gap-y-12 md:pt-14 lg:grid-cols-[minmax(0,1fr)_30rem] lg:items-start lg:gap-x-14 lg:pt-12 xl:gap-x-20"
+  >
+    {/*
+      The title is set in three fixed lines and scales with this column (cqi): the longest line always fits,
+      in the web font and in its fallback, so nothing reflows when the font arrives.
+    */}
+    <div class="@container md:max-lg:grid md:max-lg:grid-cols-12 md:max-lg:gap-x-10 lg:pt-10">
+      <p class="eyebrow md:max-lg:col-span-12">
+        <span class={dotList}>
+          <span class={dotLead}>{t.eyebrow[0]}</span>
+          <span class={dotItem}>{t.eyebrow[1]}</span>
+        </span>
+      </p>
+      <h1
+        id="home-title"
+        class="mt-5 text-[length:max(2rem,min(var(--text-display),11.4cqi))] leading-[1.03] whitespace-nowrap md:max-lg:col-span-12"
+      >
+        {
+          t.titleLines.map((line, index) => (
+            <>
+              <span class:list={['block', index === t.titleLines.length - 1 && 'text-navy-600']}>{line}</span>{' '}
+            </>
+          ))
+        }
+      </h1>
+      <p class="text-lead text-muted mt-6 max-w-[34rem] md:max-lg:col-span-7">{t.lead}</p>
+      <CheckList items={t.checks} class="mt-7 md:max-lg:col-span-5 md:max-lg:mt-6" />
+      <div class="border-line mt-9 hidden max-w-[34rem] items-center gap-4 border-t pt-7 lg:flex">
+        <Avatar initials={contact.initials} size="md" />
+        <p class="text-sm leading-normal">
+          <strong class="text-heading block text-base">{t.callTitle}</strong>
+          <span class:list={['text-muted', dotList]}>
+            <span class={dotLead}>
+              {t.callText}{' '}
+              <a class="link whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a>
+            </span>
+            <span class={dotItem}>{company.hours[lang]}</span>
+          </span>
+        </p>
+      </div>
+    </div>
+
+    {/* Photo panel with the form card laid over it: below on phones, beside on tablets, lower-left on desktop. */}
+    <div class="relative">
+      {/* From lg the light hangs just off the photo's top-right corner. */}
+      <div class="absolute -top-[9.5rem] -right-[9.5rem] hidden w-[48rem] lg:block">
+        <BeaconRings variant="quarter" class="text-navy-600" />
+      </div>
+      <div
+        class="bg-sand-200 relative aspect-[16/10] overflow-hidden rounded-(--radius-card) [--hero-pos:30%_50%] md:absolute md:inset-y-0 md:left-0 md:aspect-auto md:w-[60%] md:[--hero-pos:22%_50%] lg:inset-y-auto lg:top-0 lg:right-0 lg:bottom-12 lg:left-auto lg:w-[86%]"
+      >
+        {/*
+          The tall desktop crop zooms in slightly from the bottom, so the gables rise above the form card instead of sky.
+          From md the photo is cropped by its height (3:2 source in a portrait box), hence the fixed pixel `sizes`.
+        */}
+        <Photo
+          photo={photos.heroCanal}
+          lang={lang}
+          class="h-full lg:origin-bottom lg:scale-[1.12]"
+          aspect="auto"
+          position="var(--hero-pos)"
+          rounded={false}
+          loading="eager"
+          fetchpriority="high"
+          sizes="(min-width: 1024px) 1080px, (min-width: 768px) 950px, 92vw"
+          widths={[360, 480, 768, 1080, 1440, 1920]}
+        />
+      </div>
+      <LeadForm
+        lang={lang}
+        variant="compact"
+        source="home-hero"
+        id="bod"
+        class="relative -mt-14 max-[379px]:-mx-2.5 md:my-10 md:ml-auto md:w-[54%] lg:mt-48 lg:mb-0 lg:ml-0 lg:w-[26rem]"
+      />
+    </div>
+  </div>
+</section>

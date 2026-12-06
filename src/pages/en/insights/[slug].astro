@@ -1,0 +1,15 @@
+---
+import type { GetStaticPaths } from 'astro';
+import InsightArticleView from '@/views/InsightArticleView.astro';
+import { getInsights, insightSlug, type Insight } from '@/lib/insights';
+
+export const getStaticPaths = (async () =>
+  (await getInsights('en')).map((entry) => ({ params: { slug: insightSlug(entry) }, props: { entry } }))) satisfies GetStaticPaths;
+
+interface Props {
+  entry: Insight;
+}
+
+const { entry } = Astro.props;
+---
+<InsightArticleView entry={entry} />

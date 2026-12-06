@@ -1,0 +1,195 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import { INTL_LOCALE } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import InsightCard from '@/components/insights/InsightCard.astro';
+import { photos } from '@/data/photos';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import dict from '@/i18n/pages/insights';
+import { getInsights, getTranslation, insightLang, insightSitePath, isoDate, type Insight } from '@/lib/insights';
+import { articleSchema } from '@/lib/schema';
+
+interface Props {
+  entry: Insight;
+}
+
+const { entry } = Astro.props;
+const lang = insightLang(entry);
+const t = dict[lang];
+const { data } = entry;
+const { Content } = await render(entry);
+
+const articlePath = insightSitePath(entry);
+const translation = await getTranslation(entry);
+const alternates = {
+  [lang]: articlePath,
+  ...(translation ? { [insightLang(translation)]: insightSitePath(translation) } : {}),
+};
+
+const cover = photos[data.cover];
+const og = await getImage({ src: cover.src, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 72 });
+const ogImage = new URL(og.src, Astro.site ?? Astro.url).href;
+
+const related = (await getInsights(lang)).filter((other) => other.id !== entry.id).slice(0, 2);
+const updatedLabel = new Intl.DateTimeFormat(INTL_LOCALE[lang], { dateStyle: 'long', timeZone: 'UTC' }).format(data.updated);
+---
+<BaseLayout
+  lang={lang}
+  title={data.title}
+  description={data.description}
+  alternates={alternates}
+  ogType="article"
+  ogImage={ogImage}
+  ogImageAlt={cover.alt[lang]}
+  breadcrumbs={[
+    { name: ui[lang].nav.insights, path: path('insights', lang) },
+    { name: data.title, path: articlePath },
+  ]}
+  jsonLd={[
+    articleSchema({
+      lang,
+      path: articlePath,
+      headline: data.title,
+      description: data.description,
+      datePublished: isoDate(data.published),
+      dateModified: isoDate(data.updated),
+      image: ogImage,
+    }),
+  ]}
+>
+  <article>
+    <header class="container-x pt-5 md:pt-8 lg:pt-10">
+      <Breadcrumbs
+        lang={lang}
+        items={[
+          { name: ui[lang].nav.home, href: href('home', lang) },
+          { name: ui[lang].nav.insights, href: href('insights', lang) },
+          { name: data.title },
+        ]}
+      />
+      <div class="mt-8 max-w-[54rem] md:mt-12">
+        <h1 class="text-h1 hyphens-auto break-words">{data.title}</h1>
+        <p class="text-lead text-muted mt-5 max-w-[62ch]">{data.description}</p>
+        <ul class="text-muted mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm" role="list">
+          <li class="inline-flex items-center gap-2">
+            <Icon name="calendar" size={18} />
+            <span>{t.article.updated} <time datetime={isoDate(data.updated)}>{updatedLabel}</time></span>
+          </li>
+          <li class="inline-flex items-center gap-2">
+            <Icon name="clock" size={18} />
+            {t.card.minutes(data.readingMinutes)}
+          </li>
+          <li class="inline-flex items-center gap-2">
+            <Icon name="beacon" size={18} />
+            <span>{t.article.by} <span class="text-heading font-semibold">{t.article.publisher}</span></span>
+          </li>
+        </ul>
+      </div>
+      <Photo
+        photo={cover}
+        lang={lang}
+        sizes="(min-width: 1280px) 1152px, 92vw"
+        aspect="3/2"
+        loading="eager"
+        fetchpriority="high"
+        class="article-cover mt-9 md:mt-12"
+      />
+    </header>
+
+    <div class="container-x grid gap-x-16 gap-y-12 pt-10 pb-16 md:pt-14 lg:grid-cols-12 lg:pb-24">
+      <div class="min-w-0 lg:col-span-8">
+        <Callout lang={lang}><p>{data.summary}</p></Callout>
+        <div class="prose-hb article-prose mt-10 md:mt-12">
+          <Content />
+        </div>
+        <p class="text-muted border-line mt-12 flex max-w-prose items-start gap-3 border-t pt-6 text-sm">
+          <Icon name="info" size={20} class="mt-0.5 shrink-0" />
+          <span>{t.article.disclaimer}</span>
+        </p>
+      </div>
+
+      <!-- Only the offer card sticks: both cards together are taller than a laptop viewport and would cut off the button. -->
+      <aside class="grid min-w-0 content-start gap-6 md:max-lg:grid-cols-2 lg:col-span-4 lg:block">
+        <section class="card p-6 md:p-7" aria-labelledby="takeaways-title">
+          <h2 id="takeaways-title" class="text-h4">{t.article.takeawaysTitle}</h2>
+          <CheckList items={data.takeaways} marker="beacon" class="mt-5" />
+        </section>
+        <section
+          class="card tone-navy bg-navy-800 border-navy-800 flex flex-col p-6 md:p-7 lg:sticky lg:top-28 lg:mt-6"
+          aria-labelledby="article-cta-title"
+        >
+          <h2 id="article-cta-title" class="text-h4 text-heading">{t.article.ctaTitle}</h2>
+          <p class="text-muted mt-3">{t.article.ctaText}</p>
+          <a class="btn btn-primary btn-block mt-6 md:max-lg:mt-auto" href={href('offer', lang)}>
+            {ui[lang].cta.offer}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </section>
+      </aside>
+    </div>
+  </article>
+
+  <Section tone="sand" ariaLabelledby="related-title">
+    <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      <SectionHeading id="related-title" eyebrow={t.article.relatedEyebrow} title={t.article.relatedTitle} />
+      <a class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" href={href('insights', lang)}>
+        {t.article.allArticles}
+        <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+    <ul class="mt-10 grid gap-6 sm:grid-cols-2" role="list">
+      {
+        related.map((other, index) => (
+          <li class="min-w-0" data-reveal style={`--reveal-delay:${index * 90}ms`}>
+            <InsightCard entry={other} lang={lang} sizes="(min-width: 1280px) 590px, (min-width: 640px) 46vw, 92vw" />
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>
+
+<style>
+  /* Wide, calm banner from tablet up; the 3/2 crop is kept for phones. */
+  @media (min-width: 48rem) {
+    article :global(.article-cover) { aspect-ratio: 21 / 9 !important; }
+  }
+
+  /* Tables scroll inside the prose, never the page. */
+  .article-prose :global(.table-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background-color: #fff;
+    -webkit-overflow-scrolling: touch;
+  }
+  .article-prose :global(.table-scroll:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .article-prose :global(.table-scroll table) {
+    min-width: 36rem;
+    font-size: 0.875em;
+    line-height: 1.5;
+    hyphens: manual;
+  }
+  .article-prose :global(.table-scroll thead th) {
+    background-color: #f4f7f9;
+    font-size: 0.9375em;
+  }
+  .article-prose :global(.table-scroll tbody tr:last-child td) { border-bottom: 0; }
+  .article-prose :global(.table-scroll td:first-child) { color: var(--fg-heading); }
+</style>

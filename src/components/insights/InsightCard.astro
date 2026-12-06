@@ -1,0 +1,158 @@
+---
+import type { Lang } from '@/i18n/config';
+import { photos } from '@/data/photos';
+import Icon from '@/components/ui/Icon.astro';
+import Photo from '@/components/ui/Photo.astro';
+import dict from '@/i18n/pages/insights';
+import { insightHref, type Insight } from '@/lib/insights';
+
+/** One article as a card. The title link covers the whole card: one tab stop, one link name. */
+interface Props {
+  entry: Insight;
+  lang: Lang;
+  /** `featured` = large horizontal card from lg, with the summary instead of the description. */
+  variant?: 'card' | 'featured';
+  level?: 2 | 3;
+  /** `sizes` of the cover; defaults fit a 1 → 2 → 3 column grid. */
+  sizes?: string;
+  loading?: 'lazy' | 'eager';
+  /** Horizontal (cover left) between 40rem and 64rem: for a card that spans a full tablet row. */
+  rowOnTablet?: boolean;
+  class?: string;
+}
+
+const { entry, lang, variant = 'card', level = 3, sizes, loading = 'lazy', rowOnTablet = false, class: className } = Astro.props;
+const t = dict[lang].card;
+const featured = variant === 'featured';
+const Heading = `h${level}` as 'h2' | 'h3';
+const cover = photos[entry.data.cover];
+const coverSizes =
+  sizes ??
+  (featured
+    ? '(min-width: 1280px) 640px, (min-width: 1024px) 52vw, 92vw'
+    : '(min-width: 1280px) 380px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw');
+---
+<article class:list={['card insight', featured && 'is-featured', rowOnTablet && 'is-row', className]}>
+  <Photo
+    photo={cover}
+    lang={lang}
+    sizes={coverSizes}
+    widths={featured ? [480, 768, 1080, 1440] : [480, 768, 1080]}
+    aspect="16/10"
+    rounded={false}
+    loading={loading}
+    class="cover"
+  />
+  <div class="body">
+    {featured && <p class="eyebrow mb-4">{dict[lang].index.featuredLabel}</p>}
+    <Heading class:list={[featured ? 'text-h2' : 'text-h4', 'hyphens-auto break-words']}>
+      <a href={insightHref(entry)} class="stretch">{entry.data.title}</a>
+    </Heading>
+    <p class:list={['text-muted', featured ? 'mt-4' : 'mt-2.5']}>
+      {featured ? entry.data.summary : entry.data.description}
+    </p>
+    <p class="foot">
+      <span class="text-muted inline-flex items-center gap-1.5 text-sm">
+        <Icon name="clock" size={16} />
+        {t.minutes(entry.data.readingMinutes)}
+      </span>
+      <span class="more" aria-hidden="true">
+        {t.read}
+        <Icon name="arrow-right" size={18} />
+      </span>
+    </p>
+  </div>
+</article>
+
+<style>
+  .insight {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    transition: transform 0.3s var(--ease-soft), box-shadow 0.3s var(--ease-soft), border-color 0.3s var(--ease-soft);
+  }
+  .insight :global(.cover) { flex: none; }
+  .insight :global(.cover img) { transition: transform 0.6s var(--ease-soft); }
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 650;
+    color: var(--fg-heading);
+  }
+  .more :global(svg) { transition: transform 0.3s var(--ease-soft); }
+
+  .stretch { outline: none; }
+  .stretch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+  .insight:has(.stretch:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .insight:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--fg-heading) 28%, transparent);
+    box-shadow: var(--shadow-lift);
+  }
+  .insight:hover .more :global(svg) { transform: translateX(4px); }
+  .insight:hover :global(.cover img) { transform: scale(1.03); }
+  :global(.tone-navy) .insight:not(.tone-light):hover { box-shadow: none; }
+
+
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .is-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .is-row :global(.cover) {
+      height: 100%;
+      aspect-ratio: auto !important;
+    }
+  }
+  @media (min-width: 64rem) {
+    .is-featured {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+    /* The cover fills the full card height next to the copy. */
+    .is-featured :global(.cover) {
+      height: 100%;
+      min-height: 24rem;
+      aspect-ratio: auto !important;
+    }
+    .is-featured .body {
+      justify-content: center;
+      padding: clamp(2rem, 1rem + 2.5vw, 3.5rem);
+    }
+    .is-featured .foot { margin-top: 0; padding-top: 2rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .insight, .insight :global(.cover img), .more :global(svg) { transition: none; }
+    .insight:hover { transform: none; }
+    .insight:hover :global(.cover img) { transform: none; }
+  }
+</style>

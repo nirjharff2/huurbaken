@@ -1,0 +1,79 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import InsightCard from '@/components/insights/InsightCard.astro';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import dict from '@/i18n/pages/insights';
+import { getInsights } from '@/lib/insights';
+import { webPageSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const [featured, ...others] = await getInsights(lang);
+const pagePath = path('insights', lang);
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="insights"
+  breadcrumbs={[{ name: ui[lang].nav.insights, path: pagePath }]}
+  jsonLd={[webPageSchema({ lang, path: pagePath, title: t.meta.title, description: t.meta.description, type: 'CollectionPage' })]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: ui[lang].nav.home, href: href('home', lang) }, { name: ui[lang].nav.insights }]}
+  >
+    <a class="btn btn-primary btn-lg" href={href('offer', lang)}>{ui[lang].cta.offer}</a>
+    <a class="btn btn-outline btn-lg" href={href('howItWorks', lang)}>{t.hero.secondary}</a>
+  </PageHero>
+
+  <Section tone="white" ariaLabelledby="insights-more-title">
+    {
+      featured && (
+        <div data-reveal>
+          <InsightCard entry={featured} lang={lang} variant="featured" level={2} />
+        </div>
+      )
+    }
+    <div class="mt-16 lg:mt-24">
+      <SectionHeading id="insights-more-title" eyebrow={t.index.moreEyebrow} title={t.index.moreTitle} />
+      <ul class="mt-10 grid gap-6 sm:grid-cols-2" role="list">
+        {
+          others.map((entry, index) => (
+            <li class="min-w-0" data-reveal style={`--reveal-delay:${index * 90}ms`}>
+              <InsightCard entry={entry} lang={lang} sizes="(min-width: 1280px) 590px, (min-width: 640px) 46vw, 92vw" />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <Section tone="sand" ariaLabelledby="insights-about-title">
+    <div class="grid gap-x-16 gap-y-8 lg:grid-cols-12" data-reveal>
+      <div class="lg:col-span-7">
+        <h2 id="insights-about-title" class="text-h2 hyphens-auto break-words">{t.index.aboutTitle}</h2>
+        <p class="text-muted mt-5 max-w-[60ch]">{t.index.aboutText}</p>
+      </div>
+      <div class="lg:col-span-5 lg:pt-2">
+        <CheckList items={t.index.principles} marker="beacon" />
+      </div>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>

@@ -1,0 +1,27 @@
+---
+import type { Lang } from '@/i18n/config';
+import { getInsights } from '@/lib/insights';
+import InsightCard from './InsightCard.astro';
+
+/** Grid of the latest knowledge-base articles. No heading: the host page supplies it (cards use h3). */
+interface Props {
+  lang: Lang;
+  limit?: number;
+  class?: string;
+}
+
+const { lang, limit = 3, class: className } = Astro.props;
+const entries = (await getInsights(lang)).slice(0, limit);
+---
+<ul class:list={['grid gap-6 sm:grid-cols-2 lg:grid-cols-3', className]} role="list">
+  {
+    entries.map((entry, index) => {
+      const wide = entries.length % 2 === 1 && index === entries.length - 1 && entries.length > 1;
+      return (
+        <li class:list={['min-w-0', wide && 'sm:max-lg:col-span-2']} data-reveal style={`--reveal-delay:${index * 90}ms`}>
+          <InsightCard entry={entry} lang={lang} rowOnTablet={wide} />
+        </li>
+      );
+    })
+  }
+</ul>

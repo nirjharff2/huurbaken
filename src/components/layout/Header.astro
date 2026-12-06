@@ -1,0 +1,404 @@
+---
+/**
+ * Sticky site header: logo, desktop navigation (≥ lg), phone (≥ xl), language switch, CTA,
+ * and below lg a menu button that opens a full-height sheet (<dialog>, modal when JS is available,
+ * `:target` fallback without JS).
+ */
+import { company } from '@/data/company';
+import type { Lang } from '@/i18n/config';
+import { href, path, type RouteKey } from '@/i18n/routes';
+import { PRIMARY_NAV, SECONDARY_NAV, ui } from '@/i18n/ui';
+import LanguageSwitch from './LanguageSwitch.astro';
+import Logo from './Logo.astro';
+
+interface Props {
+  lang: Lang;
+  /** Site-relative path of the current page (no base), used for aria-current. */
+  currentPath?: string;
+  alternates?: Partial<Record<Lang, string>>;
+}
+
+const { lang, currentPath, alternates } = Astro.props;
+const t = ui[lang];
+
+/** "page" for the exact page, "true" for a child (e.g. an article under the knowledge base). */
+function currentState(key: RouteKey): 'page' | 'true' | undefined {
+  const target = path(key, lang);
+  if (!currentPath) return undefined;
+  if (currentPath === target) return 'page';
+  return key !== 'home' && currentPath.startsWith(target) ? 'true' : undefined;
+}
+
+const primary = PRIMARY_NAV.map((key) => ({ key, label: t.nav[key], url: href(key, lang), current: currentState(key) }));
+const secondary = SECONDARY_NAV.map((key) => ({ key, label: t.nav[key], url: href(key, lang), current: currentState(key) }));
+---
+
+<header class="hb-header" data-site-header>
+  <div class="container-x flex h-16 items-center gap-2 sm:gap-3 lg:h-[4.5rem]">
+    <a href={href('home', lang)} class="hb-header-logo" aria-label={t.a11y.homeLink}>
+      <Logo />
+    </a>
+
+    <nav aria-label={t.a11y.mainNav} class="mx-auto hidden lg:block">
+      <ul class="flex items-center">
+        {
+          primary.map((item) => (
+            <li>
+              <a href={item.url} class="hb-nav-link" aria-current={item.current}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
+      <a href={company.phone.href} class="hb-header-phone hb-header-phone-desktop" aria-label={`${t.cta.callAria}: ${company.phone.display}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"></path>
+        </svg>
+        <span>{company.phone.display}</span>
+      </a>
+      <LanguageSwitch lang={lang} alternates={alternates} />
+      <a href={href('offer', lang)} class="btn btn-primary btn-sm hidden shrink-0 whitespace-nowrap sm:inline-flex">
+        <span class="lg:hidden xl:inline">{t.cta.offer}</span>
+        <span class="hidden lg:inline xl:hidden">{t.cta.offerShort}</span>
+      </a>
+      <button
+        type="button"
+        class="hb-menu-btn"
+        aria-expanded="false"
+        aria-controls="site-menu"
+        aria-haspopup="dialog"
+        aria-label={t.a11y.openMenu}
+        data-menu-open
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h10"></path>
+        </svg>
+      </button>
+      <a href="#site-menu" class="hb-menu-btn" aria-label={t.a11y.openMenu} data-menu-nojs>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h10"></path>
+        </svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<dialog id="site-menu" class="hb-menu" aria-label={t.a11y.mobileNav} data-site-menu>
+  <div class="hb-menu-inner">
+    <div class="flex h-16 flex-none items-center justify-between border-b border-line px-5">
+      <a href={href('home', lang)} class="hb-header-logo" aria-label={t.a11y.homeLink}>
+        <Logo />
+      </a>
+      <button type="button" class="hb-menu-btn" aria-label={t.a11y.closeMenu} data-menu-close autofocus>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+      <a href="#main" class="hb-menu-btn" aria-label={t.a11y.closeMenu} data-menu-nojs>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </a>
+    </div>
+
+    <nav aria-label={t.a11y.mobileNav} class="flex-1 px-5 pt-3 pb-6">
+      <ul>
+        {
+          primary.map((item) => (
+            <li class="border-b border-line">
+              <a href={item.url} class="hb-menu-link" aria-current={item.current}>
+                <span>{item.label}</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6"></path>
+                </svg>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ul class="mt-4 flex flex-wrap gap-x-6">
+        {
+          secondary.map((item) => (
+            <li>
+              <a href={item.url} class="hb-menu-sublink" aria-current={item.current}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="hb-menu-foot">
+      <a href={href('offer', lang)} class="btn btn-primary btn-block">{t.cta.offer}</a>
+      <p class="mt-3 text-center text-sm text-muted">{t.cta.offerNote}</p>
+      <div class="mt-5 flex items-center justify-between gap-4">
+        <a href={company.phone.href} class="hb-header-phone" aria-label={`${t.cta.callAria}: ${company.phone.display}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"></path>
+          </svg>
+          <span>{company.phone.display}</span>
+        </a>
+        <LanguageSwitch lang={lang} alternates={alternates} />
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  if (header) {
+    const onScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  const menu = document.querySelector<HTMLDialogElement>('[data-site-menu]');
+  const opener = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  if (menu && opener && typeof menu.showModal === 'function') {
+    const close = () => {
+      if (menu.open) menu.close();
+    };
+    opener.addEventListener('click', () => {
+      if (menu.open) return;
+      menu.showModal();
+      opener.setAttribute('aria-expanded', 'true');
+    });
+    // Fires for the close button, Esc and programmatic close alike.
+    menu.addEventListener('close', () => {
+      opener.setAttribute('aria-expanded', 'false');
+      opener.focus();
+    });
+    menu.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      // Backdrop click (the dialog itself), the close button, or any link (navigation / same-page anchor).
+      if (target === menu || target.closest('[data-menu-close], a[href]')) close();
+    });
+    // The sheet only exists below the lg breakpoint.
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', (event) => {
+      if (event.matches) close();
+    });
+    // Restored from the back/forward cache: never come back to an open sheet.
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) close();
+    });
+  }
+</script>
+
+<style>
+  .hb-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: rgb(249 243 239 / 0.84);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.3s var(--ease-soft), box-shadow 0.3s var(--ease-soft), background-color 0.3s var(--ease-soft);
+  }
+  .hb-header[data-scrolled] {
+    background-color: rgb(249 243 239 / 0.92);
+    border-bottom-color: var(--color-sand-200);
+    box-shadow: 0 8px 24px -16px rgb(17 43 60 / 0.28);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hb-header { background-color: var(--color-sand-50); }
+  }
+
+  .hb-header-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    flex: none;
+    border-radius: 0.5rem;
+    text-decoration: none;
+  }
+
+  /* Desktop navigation: the current page carries a beacon dot, hover draws an amber line. */
+  .hb-nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-navy-700);
+    text-decoration: none;
+    transition: color 0.2s var(--ease-soft);
+  }
+  .hb-nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.3125rem;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--color-beacon-500);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s var(--ease-soft);
+  }
+  .hb-nav-link:hover { color: var(--color-navy-900); }
+  .hb-nav-link:hover::after,
+  .hb-nav-link[aria-current]::after { transform: scaleX(1); }
+  .hb-nav-link[aria-current] { color: var(--color-navy-900); font-weight: 700; }
+  .hb-nav-link[aria-current]::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0.125rem;
+    z-index: 1;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: -0.25rem;
+    border-radius: 999px;
+    background-color: var(--color-beacon-500);
+    box-shadow: 0 0 0 3px var(--color-sand-50), 0 0 0 6px rgb(242 163 58 / 0.22);
+  }
+
+  .hb-header-phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    white-space: nowrap;
+    color: var(--color-navy-800);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .hb-header-phone svg { color: var(--color-beacon-700); }
+  .hb-header-phone:hover { text-decoration: underline; text-decoration-color: var(--color-beacon-500); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  /* Scoped rules outrank Tailwind's layered utilities, so breakpoints for these live here. */
+  @media (max-width: 79.99rem) {
+    .hb-header-phone-desktop { display: none; }
+  }
+  @media (min-width: 64rem) {
+    .hb-header .hb-menu-btn { display: none; }
+  }
+  @media (max-width: 22.49rem) {
+    .hb-header-logo { --logo-size: 1.1875rem; }
+  }
+
+  .hb-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    border-radius: 999px;
+    color: var(--color-navy-800);
+    cursor: pointer;
+    transition: background-color 0.2s var(--ease-soft);
+  }
+  .hb-menu-btn:hover { background-color: rgb(27 60 83 / 0.08); }
+
+  /* JS present → real buttons; no JS → anchor fallbacks driving `:target`. */
+  :global(html.js) [data-menu-nojs] { display: none; }
+  :global(html:not(.js)) [data-menu-open],
+  :global(html:not(.js)) [data-menu-close] { display: none; }
+
+  /* ---- Sheet ----------------------------------------------------------- */
+  .hb-menu {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 60;
+    width: min(100%, 26rem);
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: var(--color-sand-50);
+    color: var(--fg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: var(--shadow-lift);
+  }
+  .hb-menu[open] { animation: hb-menu-in 0.32s var(--ease-soft); }
+  .hb-menu:target:not([open]) { display: block; }
+  .hb-menu::backdrop {
+    background-color: rgb(11 30 43 / 0.5);
+    animation: hb-backdrop-in 0.32s var(--ease-soft);
+  }
+  /* Scroll lock while the sheet is open. */
+  :global(html:has(.hb-menu[open])),
+  :global(html:has(.hb-menu:target)) { overflow: hidden; }
+
+  .hb-menu-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .hb-menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.75rem;
+    padding-block: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 540;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+    color: var(--color-navy-800);
+    text-decoration: none;
+  }
+  .hb-menu-link svg { flex: none; color: var(--color-navy-400); transition: transform 0.2s var(--ease-soft), color 0.2s var(--ease-soft); }
+  .hb-menu-link:hover svg { transform: translateX(3px); color: var(--color-beacon-600); }
+  .hb-menu-link[aria-current] span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .hb-menu-link[aria-current] span::before {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: var(--color-beacon-500);
+    box-shadow: 0 0 0 4px rgb(242 163 58 / 0.22);
+  }
+  .hb-menu-sublink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+    color: var(--color-navy-700);
+    text-decoration: underline;
+    text-decoration-color: var(--color-sand-300);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  .hb-menu-sublink:hover,
+  .hb-menu-sublink[aria-current] { text-decoration-color: var(--color-beacon-500); color: var(--color-navy-900); }
+  .hb-menu-foot {
+    flex: none;
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background-color: var(--color-sand-100);
+  }
+
+  @keyframes hb-menu-in {
+    from { transform: translateX(2.5rem); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes hb-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>

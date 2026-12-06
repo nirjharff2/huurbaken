@@ -1,0 +1,56 @@
+---
+/**
+ * Huurbaken logo: inline SVG mark (H = two walls, gable roof as crossbar, beacon light above)
+ * plus a live-text wordmark. Not a link: wrap it in <a> where needed.
+ * Size: set the CSS variable `--logo-size` (default 1.3125rem), e.g. `class="[--logo-size:2rem]"`;
+ * the mark is 1.6× that size. (A `text-*` size utility has no effect: scoped CSS outranks utilities.)
+ */
+interface Props {
+  variant?: 'full' | 'mark';
+  tone?: 'navy' | 'light';
+  class?: string;
+}
+
+const { variant = 'full', tone = 'navy', class: className } = Astro.props;
+const ink = tone === 'light' ? '#F9F3EF' : '#1B3C53';
+---
+
+<span class:list={['hb-logo', tone === 'light' ? 'text-sand-50' : 'text-navy-800', className]}>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 64 64"
+    class="hb-logo-mark"
+    role={variant === 'mark' ? 'img' : undefined}
+    aria-label={variant === 'mark' ? 'Huurbaken' : undefined}
+    aria-hidden={variant === 'mark' ? undefined : 'true'}
+    focusable="false"
+  >
+    <rect x="13" y="11" width="9" height="42" rx="2" fill={ink}></rect>
+    <rect x="42" y="11" width="9" height="42" rx="2" fill={ink}></rect>
+    <path d="M17.5 44 32 29.5 46.5 44" fill="none" stroke={ink} stroke-width="7.5"></path>
+    <circle cx="32" cy="15" r="4.5" fill="#F2A33A"></circle>
+  </svg>
+  {variant === 'full' && <span class="hb-logo-word">Huurbaken</span>}
+</span>
+
+<style>
+  .hb-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: var(--logo-size, 1.3125rem);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .hb-logo-mark {
+    flex: none;
+    width: 1.6em;
+    height: 1.6em;
+  }
+  .hb-logo-word {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variation-settings: 'opsz' 40;
+    letter-spacing: -0.025em;
+  }
+</style>

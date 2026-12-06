@@ -1,0 +1,110 @@
+---
+/**
+ * Page shell for every route: SEO head, fonts, header, <main id="main">, footer, sticky mobile CTA,
+ * JSON-LD graph (Organization + WebSite + page nodes) and the scroll-reveal bootstrap.
+ * API notes: see the props below. All paths are site-relative (no deploy base).
+ */
+import '@/styles/global.css';
+import Footer from '@/components/layout/Footer.astro';
+import Header from '@/components/layout/Header.astro';
+import SkipLink from '@/components/layout/SkipLink.astro';
+import StickyCta from '@/components/layout/StickyCta.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import Seo from '@/components/seo/Seo.astro';
+import { HTML_LANG, type Lang } from '@/i18n/config';
+import { alternatesFor, path, type RouteKey } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { fontCss, fontPreloads } from '@/lib/fonts';
+import { breadcrumbSchema, organizationSchema, websiteSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+  /** Without brand; " | Huurbaken" is appended unless the title already contains "Huurbaken". */
+  title: string;
+  description: string;
+  /** Static page key: drives canonical, hreflang, language switch and the active nav item. */
+  routeKey?: RouteKey;
+  /** Site-relative paths per language; overrides `routeKey` (knowledge-base articles). */
+  alternates?: Partial<Record<Lang, string>>;
+  /** Absolute URL or site-relative public path. Default: `/og/default-<lang>.png`. */
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: object | object[];
+  /** Trail after "Home" (prepended automatically). Emits BreadcrumbList JSON-LD only, no markup. */
+  breadcrumbs?: { name: string; path: string }[];
+  hideStickyCta?: boolean;
+}
+
+const {
+  lang,
+  title,
+  description,
+  routeKey,
+  alternates,
+  ogImage,
+  ogImageAlt,
+  ogType = 'website',
+  noindex = false,
+  jsonLd,
+  breadcrumbs,
+  hideStickyCta = false,
+} = Astro.props;
+
+const pageAlternates: Partial<Record<Lang, string>> = alternates ?? (routeKey ? alternatesFor(routeKey) : {});
+
+// Fallback for pages without routeKey/alternates: the request path minus the deploy base.
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const requestPath = Astro.url.pathname.startsWith(base) ? Astro.url.pathname.slice(base.length) || '/' : Astro.url.pathname;
+const currentPath = pageAlternates[lang] ?? (noindex ? undefined : requestPath);
+
+const fullTitle = title.includes('Huurbaken') ? title : `${title} | Huurbaken`;
+
+const pageNodes = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const graph: object[] = [
+  organizationSchema(lang),
+  websiteSchema(lang),
+  ...pageNodes,
+  ...(breadcrumbs?.length ? [breadcrumbSchema([{ name: ui[lang].nav.home, path: path('home', lang) }, ...breadcrumbs])] : []),
+];
+
+// Marks JS as available, then reveals [data-reveal] blocks once as they scroll into view.
+const bootScript = `(()=>{var d=document,r=d.documentElement;r.classList.add('js','reveal-ready');var show=function(e){e.classList.add('is-visible')};var run=function(){var els=d.querySelectorAll('[data-reveal]');if(!('IntersectionObserver' in window)){els.forEach(show);return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show(e.target);io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});els.forEach(function(e){io.observe(e)})};d.readyState==='loading'?d.addEventListener('DOMContentLoaded',run):run()})()`;
+---
+
+<!doctype html>
+<html lang={HTML_LANG[lang]}>
+  <head>
+    <Seo
+      lang={lang}
+      title={fullTitle}
+      description={description}
+      canonicalPath={currentPath}
+      alternates={pageAlternates}
+      ogImage={ogImage}
+      ogImageAlt={ogImageAlt}
+      ogType={ogType}
+      noindex={noindex}
+    />
+    {fontPreloads.map((url) => <link rel="preload" as="font" type="font/woff2" href={url} crossorigin />)}
+    <style is:inline set:html={fontCss}></style>
+    <script is:inline set:html={bootScript}></script>
+    <JsonLd nodes={graph} />
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <SkipLink lang={lang} />
+    <Header lang={lang} currentPath={currentPath} alternates={pageAlternates} />
+    <main id="main" class="flex-1" tabindex="-1">
+      <slot />
+    </main>
+    <Footer lang={lang} alternates={pageAlternates} />
+    {!hideStickyCta && <StickyCta lang={lang} />}
+  </body>
+</html>
+
+<style is:global>
+  /* The skip link moves focus to <main>; it is not a visible focus stop. */
+  main:focus { outline: none; }
+</style>

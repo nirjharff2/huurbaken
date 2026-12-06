@@ -1,0 +1,90 @@
+---
+/**
+ * Compact NL | EN pill. The current language is plain text with aria-current,
+ * the other one is a real link to the same page in that language.
+ */
+import { HTML_LANG, LANGS, type Lang } from '@/i18n/config';
+import { path, withBase } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  /** Site-relative paths of the current page per language; missing → that language's home. */
+  alternates?: Partial<Record<Lang, string>>;
+  class?: string;
+}
+
+const { lang, alternates = {}, class: className } = Astro.props;
+const t = ui[lang].a11y;
+---
+
+<div role="group" aria-label={t.langSwitch} class:list={['hb-lang', className]}>
+  {
+    LANGS.map((code) =>
+      code === lang ? (
+        <span class="hb-lang-item is-current" aria-current="true" aria-label={t.langCurrent}>
+          {code.toUpperCase()}
+        </span>
+      ) : (
+        <a
+          class="hb-lang-item"
+          href={withBase(alternates[code] ?? path('home', code))}
+          hreflang={HTML_LANG[code]}
+          lang={HTML_LANG[code]}
+          aria-label={t.langSwitchTo}
+          title={t.langSwitchTo}
+          data-astro-prefetch
+        >
+          {code.toUpperCase()}
+        </a>
+      ),
+    )
+  }
+</div>
+
+<style>
+  .hb-lang {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .hb-lang-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.375rem;
+    height: 2.25rem;
+    padding-inline: 0.5rem;
+    border-radius: 999px;
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition: color 0.2s var(--ease-soft), background-color 0.2s var(--ease-soft);
+  }
+  /* Enlarge the tap target of the link to 44px without growing the pill. */
+  a.hb-lang-item::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem -0.125rem;
+  }
+  a.hb-lang-item:hover {
+    color: var(--fg-heading);
+    background-color: color-mix(in srgb, var(--fg-heading) 8%, transparent);
+  }
+  .hb-lang-item.is-current {
+    background-color: var(--fg-heading);
+    color: var(--color-sand-50);
+  }
+  :global(.tone-navy) .hb-lang-item.is-current {
+    background-color: var(--color-sand-50);
+    color: var(--color-navy-800);
+  }
+</style>

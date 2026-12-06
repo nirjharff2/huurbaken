@@ -1,0 +1,13 @@
+---
+/** One <script type="application/ld+json"> holding all nodes as a single @graph. */
+import { toGraph } from '@/lib/schema';
+
+interface Props {
+  nodes: object[];
+}
+
+// "<" is escaped so no string value can close the script element.
+const json = JSON.stringify(toGraph(Astro.props.nodes)).replace(/</g, '\\u003c');
+---
+
+<script is:inline type="application/ld+json" set:html={json} />

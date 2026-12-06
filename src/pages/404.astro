@@ -1,0 +1,33 @@
+---
+// One static 404 for both languages: the host cannot know which language the visitor wanted.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { HTML_LANG, type Lang } from '@/i18n/config';
+import { href } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+
+const blocks: Lang[] = ['nl', 'en'];
+---
+
+<BaseLayout lang="nl" title={`${ui.nl.notFound.title} / ${ui.en.notFound.title}`} description={ui.nl.notFound.description} noindex hideStickyCta>
+  <div class="container-x section-y">
+    <div class="grid gap-x-16 gap-y-14 lg:grid-cols-2">
+      {
+        blocks.map((code, index) => {
+          const t = ui[code];
+          const Heading = index === 0 ? 'h1' : 'h2';
+          return (
+            <section lang={HTML_LANG[code]} class:list={[index > 0 && 'border-t border-line pt-14 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-16']}>
+              <p class="eyebrow">{t.notFound.eyebrow}</p>
+              <Heading class="text-h2 mt-4 hyphens-auto">{t.notFound.heading}</Heading>
+              <p class="text-lead text-muted mt-5 max-w-prose">{t.notFound.text}</p>
+              <p class="mt-8 flex flex-wrap gap-3">
+                <a class="btn btn-primary" href={href('offer', code)}>{t.cta.offer}</a>
+                <a class="btn btn-outline" href={href('home', code)}>{t.notFound.home}</a>
+              </p>
+            </section>
+          );
+        })
+      }
+    </div>
+  </div>
+</BaseLayout>

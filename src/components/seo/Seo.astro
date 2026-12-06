@@ -1,0 +1,79 @@
+---
+/**
+ * Everything that belongs in <head> for search engines and social previews.
+ * All paths are site-relative (no deploy base); this component resolves them.
+ */
+import { DEFAULT_LANG, HTML_LANG, LANGS, OG_LOCALE, type Lang } from '@/i18n/config';
+import { absoluteUrl, withBase } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  /** Final document title (brand suffix already applied). */
+  title: string;
+  description: string;
+  /** Site-relative path of this page; omitted (404) → no canonical. */
+  canonicalPath?: string;
+  /** Site-relative paths per language. hreflang is emitted only when every language exists. */
+  alternates?: Partial<Record<Lang, string>>;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+}
+
+const { lang, title, description, canonicalPath, alternates = {}, ogImage, ogImageAlt, ogType = 'website', noindex = false } = Astro.props;
+
+const canonical = canonicalPath ? absoluteUrl(canonicalPath) : undefined;
+const hasAllLanguages = LANGS.every((code) => alternates[code]);
+const hreflangs = hasAllLanguages
+  ? [
+      ...LANGS.map((code) => ({ hreflang: HTML_LANG[code], url: absoluteUrl(alternates[code]!) })),
+      { hreflang: 'x-default', url: absoluteUrl(alternates[DEFAULT_LANG]!) },
+    ]
+  : [];
+
+const defaultImage = `/og/default-${lang}.png`;
+const imagePath = ogImage ?? defaultImage;
+const imageUrl = /^https?:\/\//.test(imagePath) ? imagePath : absoluteUrl(imagePath);
+const isDefaultImage = imagePath === defaultImage;
+const imageAlt = ogImageAlt ?? ui[lang].meta.ogImageAlt;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{canonical && <link rel="canonical" href={canonical} />}
+{hreflangs.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.url} />)}
+<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
+
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={ui[lang].meta.siteName} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta property="og:image" content={imageUrl} />
+{isDefaultImage && <meta property="og:image:width" content="1200" />}
+{isDefaultImage && <meta property="og:image:height" content="630" />}
+<meta property="og:image:alt" content={imageAlt} />
+<meta property="og:locale" content={OG_LOCALE[lang]} />
+{
+  LANGS.filter((code) => code !== lang && alternates[code]).map((code) => (
+    <meta property="og:locale:alternate" content={OG_LOCALE[code]} />
+  ))
+}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<meta name="theme-color" content="#F9F3EF" />
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+<link rel="icon" href={withBase('/favicon.ico')} sizes="32x32" />
+<link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+<link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+<link rel="manifest" href={withBase('/site.webmanifest')} />
+<link rel="sitemap" type="application/xml" href={withBase('/sitemap.xml')} />

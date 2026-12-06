@@ -1,0 +1,17 @@
+---
+import type { Lang } from '@/i18n/config';
+import { ui } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<a
+  href="#main"
+  class="btn btn-dark btn-sm fixed top-3 left-3 z-[70] -translate-y-[200%] focus-visible:translate-y-0"
+>
+  {ui[lang].a11y.skipToContent}
+</a>

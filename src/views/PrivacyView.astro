@@ -1,0 +1,103 @@
+---
+import type { Lang } from '@/i18n/config';
+import { INTL_LOCALE } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Section from '@/components/ui/Section.astro';
+import { company } from '@/data/company';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/privacy';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+
+const UPDATED = '2026-12-06';
+const updatedText = new Intl.DateTimeFormat(INTL_LOCALE[lang], { dateStyle: 'long', timeZone: 'UTC' }).format(
+  new Date(`${UPDATED}T00:00:00Z`),
+);
+
+const { hq } = company;
+const tokens: Record<string, string> = {
+  legalName: company.legalName,
+  address: `${hq.street}, ${hq.postalCode} ${hq.city[lang]}, ${hq.country[lang]}`,
+  /* Stays on one line where it fits and may break anywhere before it could ever widen the page. */
+  email: `<a class="hyphens-manual [overflow-wrap:anywhere]" href="mailto:${company.email}">${company.email}</a>`,
+};
+const fill = (html: string) => html.replace(/\{(\w+)\}/g, (match, key: string) => tokens[key] ?? match);
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="privacy"
+  breadcrumbs={[{ name: ui[lang].nav.privacy, path: path('privacy', lang) }]}
+  jsonLd={[webPageSchema({ lang, path: path('privacy', lang), title: t.meta.title, description: t.meta.description })]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: ui[lang].nav.home, href: href('home', lang) }, { name: ui[lang].nav.privacy }]}
+  >
+    <p class="text-muted flex items-center gap-2 text-sm">
+      <Icon name="calendar" size={18} />
+      <span>{t.hero.updated} <time datetime={UPDATED}>{updatedText}</time></span>
+    </p>
+  </PageHero>
+
+  <Section tone="white">
+    <div class="grid gap-12 lg:grid-cols-12 lg:gap-16">
+      <nav aria-labelledby="privacy-toc" class="hidden lg:col-span-4 lg:block">
+        <div class="sticky top-28 -mx-2 max-h-[calc(100dvh-9rem)] overflow-y-auto px-2">
+          <p id="privacy-toc" class="eyebrow">{t.tocLabel}</p>
+          <ol class="border-line mt-5 border-l">
+            {
+              t.sections.map((section) => (
+                <li>
+                  <a
+                    href={`#${section.id}`}
+                    class="text-muted hover:text-heading hover:border-beacon-500 -ml-px flex min-h-11 items-center border-l-2 border-transparent py-2 pl-4 text-sm leading-snug font-medium transition-colors"
+                  >
+                    {section.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </nav>
+
+      <article class="prose-hb min-w-0 [overflow-wrap:anywhere] lg:col-span-8">
+        <Callout lang={lang} title={t.demo.title}><p>{t.demo.text}</p></Callout>
+        <p class="text-lead text-heading">{t.summary}</p>
+        {
+          t.sections.map((section) => (
+            <>
+              <h2 id={section.id}>{section.title}</h2>
+              {section.paragraphs.map((paragraph) => <p set:html={fill(paragraph)} />)}
+              {section.list && <ul>{section.list.map((item) => <li set:html={fill(item)} />)}</ul>}
+              {section.after?.map((paragraph) => <p set:html={fill(paragraph)} />)}
+            </>
+          ))
+        }
+        <hr />
+        <p>
+          {t.closing.text}{' '}
+          <a href={href('contact', lang)}>{t.closing.link}</a>
+        </p>
+      </article>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>

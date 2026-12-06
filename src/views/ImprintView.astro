@@ -1,0 +1,181 @@
+---
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Callout from '@/components/ui/Callout.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FeatureCard from '@/components/ui/FeatureCard.astro';
+import type { IconName } from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { company } from '@/data/company';
+import { photos } from '@/data/photos';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/imprint';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+
+const PALETTE_URL = 'https://colorhunt.co/palette/1b3c53456882d2c1b6f9f3ef';
+const creditIcons: IconName[] = ['document', 'beacon', 'layers'];
+/* Only the managing director represents the GmbH. The Dutch contact is listed separately, not as management. */
+const [director, dutchContact] = company.team;
+const photoList = Object.values(photos);
+const year = new Date().getFullYear();
+
+const rowClass = 'grid gap-1 py-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6';
+const termClass = 'text-muted text-sm font-semibold sm:pt-0.5';
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="imprint"
+  breadcrumbs={[{ name: ui[lang].nav.imprint, path: path('imprint', lang) }]}
+  jsonLd={[webPageSchema({ lang, path: path('imprint', lang), title: t.meta.title, description: t.meta.description })]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: ui[lang].nav.home, href: href('home', lang) }, { name: ui[lang].nav.imprint }]}
+  />
+
+  <Section tone="white" ariaLabelledby="imprint-company">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-5">
+        <SectionHeading id="imprint-company" eyebrow={t.company.eyebrow} title={t.company.title} lead={t.company.lead} />
+        <Callout lang={lang} title={t.company.noteTitle} class="mt-8"><p>{t.company.note}</p></Callout>
+      </div>
+
+      <dl class="card divide-line divide-y self-start px-6 py-2 sm:px-8 lg:col-span-7" data-reveal>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.legalName}</dt>
+          <dd class="text-heading font-semibold">{company.legalName}</dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.hq}</dt>
+          <dd>
+            <address class="not-italic">
+              {company.hq.street}<br />
+              {company.hq.postalCode} {company.hq.city[lang]}<br />
+              {company.hq.country[lang]}
+            </address>
+          </dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.management}</dt>
+          <dd>
+            {director.name}
+            <span class="text-muted block text-sm">{director.role[lang]}</span>
+          </dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.nlOffice}</dt>
+          <dd>
+            <address class="not-italic">
+              {company.nlOffice.street}<br />
+              {company.nlOffice.postalCode} {company.nlOffice.city[lang]}<br />
+              {company.nlOffice.country[lang]}
+            </address>
+          </dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.nlContact}</dt>
+          <dd>
+            {dutchContact.name}
+            <span class="text-muted block text-sm">{dutchContact.role[lang]}</span>
+          </dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.phone}</dt>
+          <dd><a class="link whitespace-nowrap" href={company.phone.href}>{company.phone.display}</a></dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.email}</dt>
+          <dd><a class="link hyphens-manual" href={`mailto:${company.email}`}>{company.email}</a></dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.register}</dt>
+          <dd>
+            <span lang="de">{company.registry.court}, {company.registry.number}</span>
+            <span class="mt-2 block"><span class="chip">{t.company.placeholder}</span></span>
+          </dd>
+        </div>
+        <div class={rowClass}>
+          <dt class={termClass}>{t.company.rows.vat}</dt>
+          <dd>
+            <span class="tabular-nums">{company.registry.vatId}</span>
+            <span class="mt-2 block"><span class="chip">{t.company.placeholder}</span></span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </Section>
+
+  <Section>
+    <p class="eyebrow">{t.legal.eyebrow}</p>
+    <div class="mt-8 grid gap-12 md:grid-cols-2 md:gap-16" data-reveal>
+      <article>
+        <h2 class="text-h3 hyphens-auto break-words">{t.legal.liability.title}</h2>
+        <p class="mt-4 max-w-[36rem]">{t.legal.liability.text}</p>
+      </article>
+      <article>
+        <h2 class="text-h3 hyphens-auto break-words">{t.legal.copyright.title}</h2>
+        <p class="mt-4 max-w-[36rem]">{t.legal.copyright.text}</p>
+        <p class="mt-4 max-w-[36rem]">
+          {t.legal.copyright.brandBefore}<a class="link" href={href('brand', lang)}>{t.legal.copyright.brandLink}</a>{t.legal.copyright.brandAfter}
+        </p>
+        <p class="text-muted mt-4 text-sm">© {year} {company.legalName}. {t.legal.copyright.notice}</p>
+      </article>
+    </div>
+  </Section>
+
+  <Section tone="white" ariaLabelledby="imprint-credits">
+    <SectionHeading id="imprint-credits" eyebrow={t.credits.eyebrow} title={t.credits.title} lead={t.credits.lead} />
+
+    <div class="mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-4" data-reveal>
+      {t.credits.items.map((item, index) => <FeatureCard icon={creditIcons[index]} title={item.title} text={item.text} />)}
+      <FeatureCard icon="compass" title={t.credits.palette.title} text={t.credits.palette.text}>
+        <a class="link" rel="noopener" href={PALETTE_URL}>{t.credits.palette.link}</a>
+      </FeatureCard>
+    </div>
+
+    <div class="border-line mt-16 border-t pt-12" data-reveal>
+      <h3 class="text-h3">{t.credits.photos.title}</h3>
+      <p class="text-muted mt-3 max-w-[40rem]">{t.credits.photos.intro}</p>
+      <ul class="mt-10 grid gap-x-10 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
+        {
+          photoList.map((photo) => (
+            <li class="flex items-start gap-4">
+              <div class="w-24 flex-none" aria-hidden="true">
+                <Photo photo={photo} lang={lang} sizes="96px" widths={[192, 384]} aspect="4/3" rounded={false} class="rounded-lg" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-heading text-[0.9375rem] leading-snug font-medium">{photo.alt[lang]}</p>
+                <p class="text-muted mt-1.5 text-sm">
+                  {t.credits.photos.by}:{' '}
+                  <a class="link" rel="noopener" href={photo.credit.url}>{photo.credit.name}</a>
+                  <span aria-hidden="true"> · </span>
+                  <a class="link" rel="noopener" href={photo.credit.photoUrl}>
+                    {t.credits.photos.source}<span class="sr-only">: {t.credits.photos.sourceHidden}, {photo.alt[lang]}</span>
+                  </a>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>

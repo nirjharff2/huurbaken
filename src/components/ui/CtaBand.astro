@@ -59,22 +59,41 @@ const secondaryLabel =
 
 <style>
   .cta { padding-block: clamp(2.5rem, 2rem + 3vw, 5rem); }
+  /*
+   * Beacon geometry (BeaconRings quarter): the light sits 16% of the rings' width (--rings) from
+   * the top and right edge, ring n has a radius of 13% x n. The copy is kept clear of the light
+   * and the inner rings at every width: below 40rem it starts underneath ring 2 (42% of --rings),
+   * from 40rem it leaves a free column on the right that holds rings 1 to 3 (55% of --rings).
+   */
   .band {
+    --rings: 17rem;
     position: relative;
     overflow: hidden;
     padding: clamp(2rem, 1rem + 5vw, 5rem) clamp(1.5rem, 0.5rem + 5vw, 5rem);
+    padding-top: calc(var(--rings) * 0.42 + 0.25rem);
     border-radius: clamp(1.25rem, 0.9rem + 1.5vw, 2rem);
   }
   .band :global(.band-rings) {
     position: absolute;
     top: 0;
     right: 0;
-    width: min(34rem, 120%);
+    width: var(--rings);
     color: #afc2d0;
   }
   .inner {
     position: relative;
     max-width: 40rem;
+  }
+  @media (min-width: 40rem) {
+    .band {
+      --rings: 20rem;
+      padding-top: clamp(2rem, 1rem + 5vw, 5rem);
+    }
+    .inner { max-width: calc(100% - 9rem); }
+  }
+  @media (min-width: 64rem) {
+    .band { --rings: 34rem; }
+    .inner { max-width: min(40rem, 100% - 16rem); }
   }
   .actions {
     display: flex;
@@ -83,7 +102,6 @@ const secondaryLabel =
     margin-top: 2.25rem;
   }
   @media (max-width: 30rem) {
-    .band { padding-top: 5.5rem; }
     .actions :global(.btn) { width: 100%; }
   }
 </style>

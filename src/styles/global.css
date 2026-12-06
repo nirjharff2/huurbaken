@@ -139,7 +139,8 @@
        hyphenate only long words, and break as a last resort. */
     overflow-wrap: break-word;
     hyphens: auto;
-    hyphenate-limit-chars: 12 5 5;
+    /* Body copy: only the real monsters (≥ 16 letters) may hyphenate. */
+    hyphenate-limit-chars: 16 6 6;
   }
 
   h1, h2, h3, h4 {
@@ -149,6 +150,8 @@
     letter-spacing: -0.018em;
     color: var(--fg-heading);
     text-wrap: balance;
+    /* Large type runs out of room sooner: allow hyphenation from 10 letters. */
+    hyphenate-limit-chars: 10 4 4;
   }
 
   p, li { text-wrap: pretty; }

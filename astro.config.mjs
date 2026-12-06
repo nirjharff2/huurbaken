@@ -14,7 +14,8 @@ export default defineConfig({
   devToolbar: { enabled: false },
   build: {
     format: 'directory',
-    inlineStylesheets: 'auto',
+    // ~12 kB gzipped of CSS inlined per page: no render-blocking stylesheet request on first visit.
+    inlineStylesheets: 'always',
   },
   i18n: {
     defaultLocale: 'nl',

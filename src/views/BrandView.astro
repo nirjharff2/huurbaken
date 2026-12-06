@@ -1,0 +1,735 @@
+---
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Lang } from '@/i18n/config';
+import { INTL_LOCALE } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BeaconRings from '@/components/ui/BeaconRings.astro';
+import CheckList from '@/components/ui/CheckList.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+import Section from '@/components/ui/Section.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { href, path, withBase } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/brand';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+
+const NAVY = '#1B3C53';
+const INK = '#112B3C';
+const CREAM = '#F9F3EF';
+const AMBER = '#F2A33A';
+const FAINT = '#D3DEE6';
+const PALETTE_URL = 'https://colorhunt.co/palette/1b3c53456882d2c1b6f9f3ef';
+
+/* ---- Colour maths (WCAG 2 relative luminance) --------------------------- */
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (hex: string) => {
+  const [r, g, b] = channels(hex).map((value) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** Label colour on a swatch: the brand ink that reaches AA (4.5:1), otherwise the darkest or lightest neutral that does. */
+const inkOn = (hex: string) => [INK, CREAM, '#0B1E2B', '#000000'].find((ink) => contrast(hex, ink) >= 4.5) ?? '#FFFFFF';
+const ratioFormat = new Intl.NumberFormat(INTL_LOCALE[lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Rounded down, so a ratio is never shown as passing a threshold it misses. */
+const ratioText = (ratio: number) => `${ratioFormat.format(Math.floor(ratio * 10) / 10)}:1`;
+const wcagLevel = (ratio: number) =>
+  ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? t.colour.labels.largeOnly : t.colour.labels.fail;
+
+const core = [
+  { hex: '#1B3C53', ink: CREAM },
+  { hex: '#456882', ink: CREAM },
+  { hex: '#D2C1B6', ink: INK },
+  { hex: '#F9F3EF', ink: INK },
+  { hex: '#F2A33A', ink: INK },
+].map((colour, index) => {
+  const ratio = contrast(colour.hex, colour.ink);
+  return {
+    ...colour,
+    ...t.colour.core[index]!,
+    rgb: channels(colour.hex).join(', '),
+    contrast: `${ratioText(ratio)} · ${wcagLevel(ratio)}`,
+  };
+});
+const brandHexes = new Set(core.map((colour) => colour.hex));
+
+const ramps = [
+  {
+    ...t.colour.ramps.navy,
+    steps: [
+      [50, '#F4F7F9'], [100, '#E9EFF3'], [200, '#D3DEE6'], [300, '#AFC2D0'], [400, '#86A1B5'], [500, '#5E819A'],
+      [600, '#456882'], [700, '#2A4F69'], [800, '#1B3C53'], [900, '#112B3C'], [950, '#0B1E2B'],
+    ],
+  },
+  {
+    ...t.colour.ramps.sand,
+    steps: [
+      [50, '#F9F3EF'], [100, '#F3EAE3'], [200, '#E8DCD3'], [300, '#D2C1B6'], [400, '#B8A294'], [500, '#97806F'],
+      [600, '#75614F'], [700, '#5A4A3C'],
+    ],
+  },
+  {
+    ...t.colour.ramps.beacon,
+    steps: [
+      [50, '#FEF6E7'], [100, '#FDEACB'], [200, '#FAD596'], [300, '#F7BD63'], [500, '#F2A33A'], [600, '#D98718'],
+      [700, '#9A5A0B'],
+    ],
+  },
+] as { name: string; text: string; steps: [number, string][] }[];
+
+/* ---- Downloads ----------------------------------------------------------- */
+const sizeFormat = (digits: number) => new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: digits });
+/** Sizes in SI units, as the label says: 1 kB = 1000 bytes. */
+const fileSize = (file: string) => {
+  const bytes = statSync(join(process.cwd(), 'public', file)).size;
+  if (bytes < 1000) return `${bytes} B`;
+  const kb = bytes / 1000;
+  return `${sizeFormat(kb < 10 ? 1 : 0).format(kb)} kB`;
+};
+
+type AssetKey = keyof typeof t.downloads.assets;
+const svg = (file: string) => ({ file, format: 'SVG', detail: t.downloads.vector });
+const assets: {
+  key: AssetKey;
+  preview: string;
+  width: number;
+  height: number;
+  dark: boolean;
+  files: { file: string; format: string; detail: string }[];
+}[] = [
+  {
+    key: 'logo',
+    preview: '/brand/huurbaken-logo.svg',
+    width: 91,
+    height: 16,
+    dark: false,
+    files: [svg('/brand/huurbaken-logo.svg'), { file: '/brand/huurbaken-logo.png', format: 'PNG', detail: '1600 × 281 px' }],
+  },
+  {
+    key: 'logoLight',
+    preview: '/brand/huurbaken-logo-light.svg',
+    width: 91,
+    height: 16,
+    dark: true,
+    files: [
+      svg('/brand/huurbaken-logo-light.svg'),
+      { file: '/brand/huurbaken-logo-light.png', format: 'PNG', detail: '1600 × 281 px' },
+    ],
+  },
+  {
+    key: 'mark',
+    preview: '/brand/huurbaken-mark.svg',
+    width: 44,
+    height: 44,
+    dark: false,
+    files: [svg('/brand/huurbaken-mark.svg'), { file: '/brand/huurbaken-mark.png', format: 'PNG', detail: '1024 × 1024 px' }],
+  },
+  {
+    key: 'markLight',
+    preview: '/brand/huurbaken-mark-light.svg',
+    width: 44,
+    height: 44,
+    dark: true,
+    files: [svg('/brand/huurbaken-mark-light.svg')],
+  },
+  {
+    key: 'favicon',
+    preview: '/favicon.svg',
+    width: 40,
+    height: 40,
+    dark: false,
+    files: [svg('/favicon.svg'), { file: '/favicon.ico', format: 'ICO', detail: '16, 32, 48 px' }],
+  },
+];
+
+/* ---- The mark as an SVG string, for the construction steps and the misuse examples -------- */
+const markSvg = ({ walls = NAVY, roof = NAVY, beacon = AMBER, attrs = '' } = {}) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" ${attrs}>` +
+  `<rect x="13" y="11" width="9" height="42" rx="2" fill="${walls}"/><rect x="42" y="11" width="9" height="42" rx="2" fill="${walls}"/>` +
+  `<path d="M17.5 44 32 29.5 46.5 44" fill="none" stroke="${roof}" stroke-width="7.5"/><circle cx="32" cy="15" r="4.5" fill="${beacon}"/></svg>`;
+
+const partMarks = [
+  markSvg({ roof: FAINT, beacon: FAINT }),
+  markSvg({ walls: FAINT, beacon: FAINT }),
+  markSvg({ walls: FAINT, roof: FAINT }),
+];
+const misuseMarks = [
+  { svg: markSvg({ walls: '#D98718', roof: '#D98718', beacon: NAVY, attrs: 'width="48" height="48"' }), class: '' },
+  { svg: markSvg({ attrs: 'width="76" height="40" preserveAspectRatio="none"' }), class: '' },
+  { svg: markSvg({ attrs: 'width="48" height="48"' }), class: '-rotate-[18deg] drop-shadow-[0_6px_4px_rgb(17_43_60/0.45)]' },
+];
+
+const fonts = [
+  { name: 'Fraunces', family: 'font-display', ...t.type.fraunces },
+  { name: 'Figtree', family: 'font-sans', ...t.type.figtree },
+];
+
+const codeClass = 'font-semibold tracking-[0.06em] tabular-nums select-all hyphens-none';
+const panelClass = 'flex items-center justify-center rounded-(--radius-card)';
+/* Rule cards: a disclosure on phones, diagram beside the text on tablets, stacked in desktop columns. */
+const ruleCard = 'card px-5 py-2 sm:p-7';
+const ruleBody =
+  'pt-2 pb-3 sm:pt-5 sm:pb-0 md:max-lg:grid md:max-lg:grid-cols-[16rem_minmax(0,1fr)] md:max-lg:items-center md:max-lg:gap-x-8';
+const rulePanel = 'bg-sand-50 h-44 sm:h-52';
+const ruleText = 'mt-4 sm:mt-5 md:max-lg:mt-0';
+/* A long reference page: sections sit closer together on phones than on the marketing pages. */
+const sectionClass = 'max-sm:py-12';
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="brand"
+  breadcrumbs={[{ name: ui[lang].nav.brand, path: path('brand', lang) }]}
+  jsonLd={[webPageSchema({ lang, path: path('brand', lang), title: t.meta.title, description: t.meta.description })]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: ui[lang].nav.home, href: href('home', lang) }, { name: ui[lang].nav.brand }]}
+  >
+    <a class="btn btn-dark btn-lg" href={`#${t.ids.downloads}`}>
+      <Icon name="download" size={20} />
+      {t.hero.primary}
+    </a>
+    <a class="btn btn-outline btn-lg" href={`#${t.ids.colour}`}>{t.hero.secondary}</a>
+  </PageHero>
+
+  <!-- Logo -->
+  <Section tone="white" id={t.ids.logo} ariaLabelledby="brand-logo-title" class={sectionClass}>
+    <SectionHeading id="brand-logo-title" eyebrow={t.logo.eyebrow} title={t.logo.title} lead={t.logo.lead} />
+
+    <div class="mt-8 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-6">
+      <figure>
+        <div class:list={[panelClass, 'border-line bg-sand-50 aspect-[4/3] border sm:aspect-[16/9]']}>
+          <img
+            src={withBase('/brand/huurbaken-logo.svg')}
+            width="552"
+            height="97"
+            alt={t.logo.panels.navy.alt}
+            class="h-auto w-[84%] max-w-[23rem] sm:w-[64%]"
+          />
+        </div>
+        <figcaption class="mt-3 text-sm sm:mt-4">
+          <strong class="text-heading max-sm:block">{t.logo.panels.navy.label}</strong>
+          <span class="text-muted"><span class="max-sm:hidden"> · </span>{t.logo.panels.navy.text}</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <div class:list={[panelClass, 'bg-navy-800 aspect-[4/3] sm:aspect-[16/9]']}>
+          <img
+            src={withBase('/brand/huurbaken-logo-light.svg')}
+            width="552"
+            height="97"
+            alt={t.logo.panels.light.alt}
+            class="h-auto w-[84%] max-w-[23rem] sm:w-[64%]"
+          />
+        </div>
+        <figcaption class="mt-3 text-sm sm:mt-4">
+          <strong class="text-heading max-sm:block">{t.logo.panels.light.label}</strong>
+          <span class="text-muted"><span class="max-sm:hidden"> · </span>{t.logo.panels.light.text}</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="mt-12 grid items-center gap-8 sm:mt-16 sm:gap-10 md:grid-cols-12 lg:mt-24 lg:gap-16" data-reveal>
+      <div class="border-line bg-sand-50 mx-auto w-full max-w-[15rem] rounded-(--radius-card) border p-2 sm:max-w-[26rem] sm:p-3 md:col-span-5 md:max-w-none">
+        <svg viewBox="-8 -8 80 80" role="img" aria-label={t.logo.construction.alt} class="block h-auto w-full">
+          <g fill="none" stroke="#AFC2D0" stroke-width="0.3" stroke-dasharray="1.2 1.2">
+            <path d="M13-8v80M22-8v80M42-8v80M51-8v80M-8 11h80M-8 53h80M-8 24.2h80"></path>
+            <circle cx="32" cy="15" r="8"></circle>
+          </g>
+          <rect x="13" y="11" width="9" height="42" rx="2" fill={NAVY}></rect>
+          <rect x="42" y="11" width="9" height="42" rx="2" fill={NAVY}></rect>
+          <path d="M17.5 44 32 29.5 46.5 44" fill="none" stroke={NAVY} stroke-width="7.5"></path>
+          <circle cx="32" cy="15" r="4.5" fill={AMBER}></circle>
+          <g fill="none" stroke={INK} stroke-width="0.5">
+            <path d="M32 3.4v6M32 36v4.4M17.5 55v3h29v-3M32 58v2.1"></path>
+          </g>
+          <g fill="#fff" stroke={INK} stroke-width="0.5">
+            <circle cx="32" cy="0" r="3.4"></circle>
+            <circle cx="32" cy="43.8" r="3.4"></circle>
+            <circle cx="32" cy="63.5" r="3.4"></circle>
+          </g>
+          <g fill={INK} font-family="'Figtree Variable', sans-serif" font-size="4" font-weight="700" text-anchor="middle">
+            <text x="32" y="1.45">3</text>
+            <text x="32" y="45.25">2</text>
+            <text x="32" y="64.95">1</text>
+          </g>
+        </svg>
+      </div>
+      <div class="md:col-span-7">
+        <h3 class="text-h3">{t.logo.construction.title}</h3>
+        <ol class="mt-6 space-y-5 pl-2 sm:mt-8 sm:space-y-7">
+          {
+            t.logo.construction.parts.map((part, index) => (
+              <li class="flex items-start gap-4 sm:gap-5">
+                <div class="border-line bg-sand-50 relative h-14 w-14 flex-none rounded-xl border p-1.5 sm:h-16 sm:w-16">
+                  <Fragment set:html={partMarks[index]} />
+                  <span
+                    aria-hidden="true"
+                    class="border-navy-900 text-navy-900 absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border bg-white text-xs font-bold"
+                  >
+                    {index + 1}
+                  </span>
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-h4">{part.title}</h4>
+                  <p class="text-muted mt-1.5 max-w-[34rem]">{part.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+
+    <div class="mt-12 grid gap-3 sm:mt-16 sm:gap-6 lg:mt-24 lg:grid-cols-3" data-reveal>
+      <article class={ruleCard}>
+        <details class="fold" data-fold open>
+          <summary>
+            <h3 class="text-h4">{t.logo.rules.clear.title}</h3>
+            <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+          </summary>
+          <div class={ruleBody}>
+            <div class:list={[panelClass, rulePanel]}>
+              <svg viewBox="0 -3 64 70" role="img" aria-label={t.logo.rules.clear.alt} class="block h-36 w-auto sm:h-44">
+                <g fill="#FDEACB">
+                  <rect x="4" y="1.5" width="9" height="9"></rect>
+                  <rect x="51" y="1.5" width="9" height="9"></rect>
+                  <rect x="4" y="53" width="9" height="9"></rect>
+                  <rect x="51" y="53" width="9" height="9"></rect>
+                </g>
+                <rect x="4" y="1.5" width="56" height="60.5" fill="none" stroke="#86A1B5" stroke-width="0.4" stroke-dasharray="1.5 1.5"
+                ></rect>
+                <g fill="#9A5A0B" font-family="'Figtree Variable', sans-serif" font-size="4.4" font-style="italic" font-weight="600" text-anchor="middle">
+                  <text x="8.5" y="7.4">x</text>
+                  <text x="55.5" y="7.4">x</text>
+                  <text x="8.5" y="58.9">x</text>
+                  <text x="55.5" y="58.9">x</text>
+                </g>
+                <rect x="13" y="11" width="9" height="42" rx="2" fill={NAVY}></rect>
+                <rect x="42" y="11" width="9" height="42" rx="2" fill={NAVY}></rect>
+                <path d="M17.5 44 32 29.5 46.5 44" fill="none" stroke={NAVY} stroke-width="7.5"></path>
+                <circle cx="32" cy="15" r="4.5" fill={AMBER}></circle>
+              </svg>
+            </div>
+            <p class:list={['text-muted', ruleText]}>{t.logo.rules.clear.text}</p>
+          </div>
+        </details>
+      </article>
+
+      <article class={ruleCard}>
+        <details class="fold" data-fold open>
+          <summary>
+            <h3 class="text-h4">{t.logo.rules.size.title}</h3>
+            <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+          </summary>
+          <div class={ruleBody}>
+            <div class:list={[panelClass, rulePanel, 'relative flex-col gap-5 sm:gap-6']}>
+              <p class="text-muted absolute top-3 left-4 text-xs font-semibold">{t.logo.rules.size.actual}</p>
+              <figure class="flex flex-col items-center gap-2">
+                <img src={withBase('/brand/huurbaken-logo.svg')} width="120" height="21" alt="" loading="lazy" class="max-w-none" />
+                <figcaption class="text-muted text-xs">{t.logo.rules.size.logo}</figcaption>
+              </figure>
+              <figure class="flex flex-col items-center gap-2">
+                <img src={withBase('/brand/huurbaken-mark.svg')} width="20" height="20" alt="" loading="lazy" class="max-w-none" />
+                <figcaption class="text-muted text-xs">{t.logo.rules.size.mark}</figcaption>
+              </figure>
+            </div>
+            <p class:list={['text-muted', ruleText]}>{t.logo.rules.size.text}</p>
+          </div>
+        </details>
+      </article>
+
+      <article class={ruleCard}>
+        <details class="fold" data-fold open>
+          <summary>
+            <h3 class="text-h4">{t.logo.rules.donts.title}</h3>
+            <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+          </summary>
+          <div class={ruleBody}>
+            <div class:list={[panelClass, rulePanel, 'gap-5 sm:gap-7']} aria-hidden="true">
+              {
+                misuseMarks.map((mark) => (
+                  <div class="relative">
+                    <div class={mark.class} set:html={mark.svg} />
+                    <span class="bg-danger absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-white">
+                      <Icon name="close" size={12} />
+                    </span>
+                  </div>
+                ))
+              }
+            </div>
+            <ul class:list={['space-y-2.5', ruleText]}>
+              {
+                t.logo.rules.donts.items.map((item) => (
+                  <li class="text-muted flex items-start gap-3">
+                    <span class="text-danger mt-1 flex-none"><Icon name="close" size={18} /></span>
+                    <span class="min-w-0">{item}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </details>
+      </article>
+    </div>
+  </Section>
+
+  <!-- Downloads -->
+  <Section tone="sand" id={t.ids.downloads} ariaLabelledby="brand-downloads-title" class={sectionClass}>
+    <div class="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-4">
+        <SectionHeading id="brand-downloads-title" eyebrow={t.downloads.eyebrow} title={t.downloads.title} lead={t.downloads.lead} />
+        <p class="text-muted border-line mt-6 border-t pt-5 text-sm sm:mt-8 sm:pt-6">{t.downloads.note}</p>
+      </div>
+      <ul class="card divide-line divide-y self-start lg:col-span-8" data-reveal>
+        {
+          assets.map((asset) => {
+            const copy = t.downloads.assets[asset.key];
+            return (
+              <li class="grid gap-3.5 p-4 sm:gap-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_16.5rem] md:items-center">
+                <div class="flex items-center gap-4 sm:gap-5">
+                  <div
+                    class:list={[
+                      'flex h-16 w-28 flex-none items-center justify-center rounded-xl border sm:h-20',
+                      asset.dark ? 'bg-navy-800 border-navy-800' : 'border-line bg-sand-50',
+                    ]}
+                  >
+                    <img src={withBase(asset.preview)} width={asset.width} height={asset.height} alt="" loading="lazy" class="max-w-none" />
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-h4">{copy.name}</h3>
+                    <p class="text-muted mt-1 text-sm">{copy.use}</p>
+                  </div>
+                </div>
+                <ul class="grid gap-2 min-[360px]:grid-cols-2 sm:gap-2.5 md:grid-cols-1">
+                  {
+                    asset.files.map((file) => (
+                      <li>
+                        <a
+                          href={withBase(file.file)}
+                          download
+                          class="border-line bg-sand-50 text-heading hover:border-navy-600 flex min-h-12 flex-wrap items-center gap-x-1.5 rounded-2xl border px-3 py-2 transition-colors hover:bg-white sm:flex-nowrap sm:rounded-full sm:px-4"
+                        >
+                          <Icon name="download" size={18} />
+                          <span class="sr-only">{t.downloads.download} {copy.name}:</span>
+                          <span class="ml-1 font-bold">{file.format}</span>
+                          <span class="text-muted ml-auto text-xs tabular-nums sm:order-last sm:ml-0 sm:text-sm sm:before:mr-1.5 sm:before:content-['·']">
+                            {fileSize(file.file)}
+                          </span>
+                          <span class="text-muted basis-full text-xs tabular-nums sm:ml-auto sm:basis-auto sm:text-sm">{file.detail}</span>
+                        </a>
+                      </li>
+                    ))
+                  }
+                </ul>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <!-- Colour -->
+  <Section tone="white" id={t.ids.colour} ariaLabelledby="brand-colour-title" class={sectionClass}>
+    <SectionHeading id="brand-colour-title" eyebrow={t.colour.eyebrow} title={t.colour.title} lead={t.colour.lead} />
+
+    <ul class="mt-8 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 xl:grid-cols-5" data-reveal>
+      {
+        core.map((colour) => (
+          <li class="card flex overflow-hidden sm:flex-col sm:max-xl:first:col-span-2">
+            <div
+              class="border-line flex w-28 flex-none flex-col justify-between gap-3 border-r p-3.5 sm:h-40 sm:w-auto sm:border-r-0 sm:border-b sm:p-5"
+              style={`background-color:${colour.hex};color:${colour.ink}`}
+            >
+              <span class="font-display text-[2rem] leading-none font-medium sm:text-[2.75rem]" aria-hidden="true">Aa</span>
+              <span class="text-xs leading-snug font-semibold sm:text-sm">{colour.pair}</span>
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+              <h3 class="text-h4">{colour.name}</h3>
+              <p class="text-muted mt-1 mb-3 text-sm sm:mt-1.5 sm:mb-5">{colour.role}</p>
+              <dl class="border-line mt-auto space-y-1 border-t pt-3 text-sm sm:space-y-1.5 sm:pt-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <dt class="text-muted">{t.colour.labels.hex}</dt>
+                  <dd class:list={[codeClass, 'text-heading']}>{colour.hex}</dd>
+                </div>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <dt class="text-muted">{t.colour.labels.rgb}</dt>
+                  <dd class:list={[codeClass, 'text-heading']}>{colour.rgb}</dd>
+                </div>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <dt class="text-muted">{t.colour.labels.contrast}</dt>
+                  <dd class="text-heading font-semibold tabular-nums">{colour.contrast}</dd>
+                </div>
+              </dl>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="mt-12 sm:mt-16 lg:mt-24" data-reveal>
+      <h3 class="text-h3">{t.colour.ramps.title}</h3>
+      <p class="text-muted mt-3 max-w-[40rem]">{t.colour.ramps.lead}</p>
+      <div class="mt-7 space-y-6 sm:mt-10 sm:space-y-9">
+        {
+          ramps.map((ramp) => (
+            <div>
+              <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <strong class="font-display text-heading text-h4 font-medium">{ramp.name}</strong>
+                <span class="text-muted text-sm">{ramp.text}</span>
+              </p>
+              <ul class="mt-2.5 grid grid-cols-4 gap-1 sm:mt-3.5 sm:grid-cols-6 sm:gap-1.5 lg:grid-cols-11">
+                {
+                  ramp.steps.map(([step, hex]) => (
+                    <li
+                      class="ring-navy-900/10 flex h-12 flex-col justify-between rounded-md p-1.5 text-xs ring-1 ring-inset max-sm:leading-none sm:h-20 sm:rounded-lg sm:p-2.5"
+                      style={`background-color:${hex};color:${inkOn(hex)}`}
+                    >
+                      <span class="flex items-center justify-between font-bold tabular-nums">
+                        {step}
+                        {
+                          brandHexes.has(hex) && (
+                            <span class="h-2 w-2 rounded-full bg-current">
+                              <span class="sr-only">{t.colour.labels.brand}</span>
+                            </span>
+                          )
+                        }
+                      </span>
+                      <span class:list={[codeClass, 'max-sm:tracking-normal']}>{hex}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <p class="text-muted mt-7 text-sm sm:mt-10">
+        {t.colour.credit.before}<a class="link" rel="noopener" href={PALETTE_URL}>{t.colour.credit.link}</a>{t.colour.credit.after}
+      </p>
+    </div>
+  </Section>
+
+  <!-- Typography -->
+  <Section id={t.ids.type} ariaLabelledby="brand-type-title" class={sectionClass}>
+    <SectionHeading id="brand-type-title" eyebrow={t.type.eyebrow} title={t.type.title} lead={t.type.lead} />
+
+    <div class="mt-8 grid gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2" data-reveal>
+      {
+        fonts.map((font) => (
+          <article class="card flex flex-col p-5 pb-3 sm:p-7 lg:p-9">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h3 class:list={['text-h3', font.family, font.family === 'font-sans' && 'font-bold tracking-normal']}>{font.name}</h3>
+              <span class="chip">{font.role}</span>
+            </div>
+            <div class="mt-5 flex items-center gap-5 sm:mt-8 sm:block">
+              <p class:list={[font.family, 'text-heading text-[4.5rem] leading-[0.9] sm:text-[clamp(5.5rem,4rem+7vw,9rem)]']} aria-hidden="true">Aa</p>
+              <p
+                class:list={[
+                  font.family,
+                  'text-heading min-w-0 text-[clamp(0.75rem,4vw,0.875rem)] leading-[1.5] tracking-[0.01em] hyphens-none sm:mt-7 sm:text-[1.25rem] sm:leading-[1.55]',
+                ]}
+                aria-hidden="true"
+              >
+                ABCDEFGHIJKLM<br />NOPQRSTUVWXYZ<br />abcdefghijklm<br />nopqrstuvwxyz<br />0123456789 € % &amp; ?
+              </p>
+            </div>
+            <p class="text-muted mt-4 mb-2 sm:mt-6 sm:mb-8">{font.text}</p>
+            <details class="fold mt-auto" data-fold open>
+              <summary>
+                <span class="text-muted text-sm font-semibold">{t.type.weightsLabel}</span>
+                <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+              </summary>
+              <ul class="divide-line border-line mt-1 divide-y border-t sm:mt-3">
+                {
+                  font.weights.map((item) => (
+                    <li class="flex items-baseline justify-between gap-4 py-2 sm:py-2.5">
+                      <span class:list={[font.family, 'text-heading text-[1.125rem] sm:text-[1.25rem]']} style={`font-weight:${item.weight}`}>{item.label}</span>
+                      <span class="text-muted text-sm tabular-nums">{item.weight}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </details>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="mt-4 grid gap-x-16 gap-y-7 sm:mt-6 sm:gap-y-10 lg:grid-cols-12" data-reveal>
+      <div class="card px-5 py-2 sm:p-10 lg:col-span-8">
+        <details class="fold" data-fold open>
+          <summary>
+            <span class="text-muted text-sm font-semibold">{t.type.sample.title}</span>
+            <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+          </summary>
+          <div lang="nl" class="pt-2 sm:pt-7">
+            <p class="eyebrow">{t.type.sample.eyebrow}</p>
+            <p class="font-display text-h2 text-heading mt-4 tracking-[-0.018em] text-balance" style="font-weight:540">{t.type.sample.headline}</p>
+            <p class="mt-5 max-w-[36rem]">{t.type.sample.paragraph}</p>
+          </div>
+          <p class="border-line text-muted mt-6 flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 pb-3 text-sm sm:mt-8 sm:pb-0">
+            <span>{t.type.sample.headlineSpec}</span>
+            <span>{t.type.sample.bodySpec}</span>
+          </p>
+        </details>
+      </div>
+      <CheckList items={t.type.notes} class="self-center lg:col-span-4" />
+    </div>
+  </Section>
+
+  <!-- Voice -->
+  <Section tone="white" id={t.ids.voice} ariaLabelledby="brand-voice-title" class={sectionClass}>
+    <div class="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-4">
+        <SectionHeading id="brand-voice-title" eyebrow={t.voice.eyebrow} title={t.voice.title} lead={t.voice.lead} />
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:col-span-8" data-reveal>
+        {
+          t.voice.principles.map((principle, index) => (
+            <article class="card flex flex-col px-5 py-2 sm:p-7">
+              <details class="fold fold-fill" data-fold={index === 0 ? 'open' : 'closed'} open>
+                <summary>
+                  <h3 class="text-h3">{principle.title}</h3>
+                  <span class="fold-sign" aria-hidden="true"><Icon name="chevron-down" size={18} /></span>
+                </summary>
+                <p class="text-muted sm:mt-2">{principle.text}</p>
+                <dl class="mt-auto space-y-3 pt-4 pb-3 sm:pt-6 sm:pb-0">
+                  <div class="bg-beacon-50 rounded-xl p-4">
+                    <dt class="text-heading flex items-center gap-2 text-sm font-bold">
+                      <span class="bg-beacon-200 text-navy-900 flex h-5 w-5 flex-none items-center justify-center rounded-full"><Icon name="check" size={13} /></span>
+                      <span>{t.voice.do}<span class="sr-only">: {t.voice.doHint}</span></span>
+                    </dt>
+                    <dd class="font-display text-heading mt-2 text-[1.125rem] leading-snug">{principle.do}</dd>
+                  </div>
+                  <div class="border-line rounded-xl border p-4">
+                    <dt class="text-heading flex items-center gap-2 text-sm font-bold">
+                      <span class="bg-danger flex h-5 w-5 flex-none items-center justify-center rounded-full text-white"><Icon name="close" size={13} /></span>
+                      <span>{t.voice.dont}<span class="sr-only">: {t.voice.dontHint}</span></span>
+                    </dt>
+                    <dd class="text-muted decoration-danger/70 mt-2 leading-snug line-through decoration-1">{principle.dont}</dd>
+                  </div>
+                </dl>
+              </details>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </Section>
+
+  <!-- Motif -->
+  <Section id={t.ids.motif} ariaLabelledby="brand-motif-title" class={sectionClass}>
+    <SectionHeading id="brand-motif-title" eyebrow={t.motif.eyebrow} title={t.motif.title} lead={t.motif.lead} />
+
+    <div class="mt-8 grid gap-x-6 gap-y-8 sm:mt-12 sm:gap-y-10 lg:grid-cols-3" data-reveal>
+      <article class="min-w-0">
+        <div class:list={[panelClass, 'tone-navy relative h-28 overflow-hidden sm:h-60']}>
+          <BeaconRings class="text-navy-300 w-[21rem] flex-none" />
+        </div>
+        <h3 class="text-h4 mt-4 sm:mt-6">{t.motif.rings.title}</h3>
+        <p class="text-muted mt-2">{t.motif.rings.text}</p>
+      </article>
+      <article class="min-w-0">
+        <div class:list={[panelClass, 'border-line flex-col items-start gap-4 border bg-white px-6 py-5 sm:h-60 sm:gap-5 sm:px-9']}>
+          <p class="eyebrow">{t.motif.marker.eyebrow}</p>
+          <CheckList items={t.motif.marker.list} marker="beacon" />
+        </div>
+        <h3 class="text-h4 mt-4 sm:mt-6">{t.motif.marker.title}</h3>
+        <p class="text-muted mt-2">{t.motif.marker.text}</p>
+      </article>
+      <article class="min-w-0">
+        <div class:list={[panelClass, 'border-line h-24 border bg-white px-6 sm:h-60']}>
+          <a class="btn btn-primary btn-lg" href={href('offer', lang)}>
+            {ui[lang].cta.offer}
+            <Icon name="arrow-right" size={20} />
+          </a>
+        </div>
+        <h3 class="text-h4 mt-4 sm:mt-6">{t.motif.button.title}</h3>
+        <p class="text-muted mt-2">{t.motif.button.text}</p>
+      </article>
+    </div>
+  </Section>
+
+  <CtaBand lang={lang} />
+
+  <script is:inline>
+    /* Folds are disclosures on phones and plain, always-open blocks from 40rem. Without JavaScript everything is open. */
+    (() => {
+      const wide = matchMedia('(min-width: 40rem)');
+      const folds = [...document.querySelectorAll('details[data-fold]')];
+      const sync = () => {
+        for (const fold of folds) {
+          fold.open = wide.matches || fold.dataset.fold === 'open';
+          fold.querySelector('summary').tabIndex = wide.matches ? -1 : 0;
+        }
+      };
+      for (const fold of folds) {
+        fold.querySelector('summary').addEventListener('click', (event) => {
+          if (wide.matches) event.preventDefault();
+        });
+      }
+      wide.addEventListener('change', sync);
+      addEventListener('beforeprint', () => folds.forEach((fold) => (fold.open = true)));
+      sync();
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .fold > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold-sign {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+    color: var(--fg-heading);
+    transition: transform 200ms ease;
+  }
+  .fold[open] .fold-sign { transform: rotate(180deg); }
+
+  @media (min-width: 40rem) {
+    .fold > summary { min-height: 0; cursor: auto; }
+    .fold-sign { display: none; }
+    /* Lets the examples sit at the bottom of equal-height cards. */
+    .fold-fill,
+    .fold-fill::details-content {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+  }
+</style>

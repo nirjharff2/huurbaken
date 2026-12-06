@@ -61,7 +61,10 @@ const label = { nl: 'Kruimelpad', en: 'Breadcrumb' }[lang];
     padding-inline: 0.125rem;
     font-weight: 600;
   }
+  /* Links keep a 44 x 44 px tap area even for short names such as "Home". */
   a {
+    justify-content: center;
+    min-width: 2.75rem;
     text-decoration: underline;
     text-decoration-color: transparent;
     text-underline-offset: 0.25em;
@@ -71,5 +74,7 @@ const label = { nl: 'Kruimelpad', en: 'Breadcrumb' }[lang];
     color: var(--fg-heading);
     text-decoration-color: #f2a33a;
   }
+  /* The first link stays flush with the page's left edge. */
+  li:first-child a { justify-content: flex-start; }
   [aria-current="page"] { color: var(--fg-heading); }
 </style>

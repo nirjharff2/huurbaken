@@ -1,0 +1,172 @@
+---
+import type { Lang } from '@/i18n/config';
+import { href, path } from '@/i18n/routes';
+import { ui } from '@/i18n/ui';
+import { company } from '@/data/company';
+import { getFaqGroups } from '@/lib/faq';
+import { faqSchema, webPageSchema } from '@/lib/schema';
+import dict from '@/i18n/pages/faq';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CtaBand from '@/components/ui/CtaBand.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PageHero from '@/components/ui/PageHero.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = dict[lang];
+const u = ui[lang];
+
+const groups = getFaqGroups(lang);
+const allItems = groups.flatMap((group) => group.items);
+const countLabel = (n: number) => `${n} ${n === 1 ? t.nav.count.one : t.nav.count.other}`;
+const pagePath = path('faq', lang);
+---
+<BaseLayout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  routeKey="faq"
+  breadcrumbs={[{ name: u.nav.faq, path: pagePath }]}
+  jsonLd={[
+    webPageSchema({ lang, path: pagePath, title: t.meta.title, description: t.meta.description, type: 'WebPage' }),
+    faqSchema(allItems),
+  ]}
+>
+  <PageHero
+    lang={lang}
+    eyebrow={t.hero.eyebrow}
+    title={t.hero.title}
+    lead={t.hero.lead}
+    breadcrumbs={[{ name: u.nav.home, href: href('home', lang) }, { name: u.nav.faq }]}
+  />
+
+  <div class="border-line border-t bg-white">
+    <div class="container-x grid gap-x-12 pt-8 pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-28 xl:gap-x-16">
+      <!-- display:contents below lg lets the topic chips sit above the questions and the contact card below them. -->
+      <div class="contents lg:sticky lg:top-28 lg:col-span-4 lg:block lg:self-start">
+        <nav aria-labelledby="faq-nav-title" class="order-1" data-faq-nav>
+          <h2 id="faq-nav-title" class="text-muted font-sans text-sm font-semibold tracking-[0.08em] uppercase">
+            {t.nav.label}
+          </h2>
+          <ul class="border-line mt-4 flex flex-wrap gap-2 lg:mt-5 lg:flex-col lg:flex-nowrap lg:gap-0 lg:border-t">
+            {
+              groups.map((group) => (
+                <li class="border-line lg:border-b">
+                  <a
+                    href={`#${group.id}`}
+                    class="topic group border-line text-heading flex min-h-11 items-center gap-3 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 lg:rounded-none lg:border-0 lg:px-0 lg:py-4 lg:text-base"
+                  >
+                    <span class="dot hidden size-2 flex-none rounded-full lg:block" aria-hidden="true" />
+                    <span class="lg:flex-1">{group.title}</span>
+                    <span class="text-muted hidden text-sm font-normal tabular-nums lg:block">
+                      <span aria-hidden="true">{group.items.length}</span>
+                      <span class="sr-only">({countLabel(group.items.length)})</span>
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <aside aria-labelledby="faq-contact-title" class="card tone-light bg-sand-50 order-3 mt-14 p-6 shadow-none sm:p-7 lg:mt-10" data-reveal>
+          <h2 id="faq-contact-title" class="text-h4">{t.contact.title}</h2>
+          <p class="text-fg mt-3 text-sm leading-relaxed">{t.contact.text}</p>
+          <ul class="mt-5 space-y-1 font-semibold">
+            <li>
+              <a href={company.phone.href} class="text-heading hover:text-beacon-700 flex min-h-11 items-center gap-3 transition-colors">
+                <Icon name="phone" size={20} />
+                <span><span class="sr-only">{u.footer.phone}: </span>{company.phone.display}</span>
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${company.email}`} class="text-heading hover:text-beacon-700 flex min-h-11 items-center gap-3 break-all transition-colors">
+                <Icon name="mail" size={20} />
+                <span><span class="sr-only">{u.footer.email}: </span>{company.email}</span>
+              </a>
+            </li>
+          </ul>
+          <p class="text-muted mt-2 flex items-center gap-3 text-sm">
+            <Icon name="clock" size={20} />
+            {company.hours[lang]}
+          </p>
+          <a href={href('contact', lang)} class="btn btn-outline mt-6">
+            {t.contact.link}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </aside>
+      </div>
+
+      <div class="order-2 mt-12 min-w-0 space-y-16 lg:col-span-8 lg:mt-0 lg:space-y-24">
+        {
+          groups.map((group, i) => (
+            <section id={group.id} aria-labelledby={`${group.id}-title`} data-faq-group>
+              <div class="flex items-baseline justify-between gap-6 pb-6 lg:pb-8">
+                <h2 id={`${group.id}-title`} class="text-h2 hyphens-auto break-words">
+                  {group.title}
+                </h2>
+                <p class="text-muted hidden flex-none text-sm tabular-nums sm:block">{countLabel(group.items.length)}</p>
+              </div>
+              <FaqList items={group.items} openFirst={i === 0} />
+            </section>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <CtaBand lang={lang} title={t.cta.title} text={t.cta.text} />
+</BaseLayout>
+
+<script>
+  // Marks the topic whose group is being read; the links work without it.
+  const nav = document.querySelector('[data-faq-nav]');
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-faq-group]')];
+  if (nav && groups.length > 0) {
+    const links = new Map(
+      groups.map((group) => [group.id, nav.querySelector<HTMLAnchorElement>(`a[href="#${group.id}"]`)]),
+    );
+    const update = () => {
+      const line = window.innerHeight * 0.35;
+      let current = groups[0];
+      for (const group of groups) {
+        if (group.getBoundingClientRect().top <= line) current = group;
+      }
+      for (const [id, link] of links) {
+        if (id === current.id) link?.setAttribute('aria-current', 'true');
+        else link?.removeAttribute('aria-current');
+      }
+    };
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        update();
+      });
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+  }
+</script>
+
+<style>
+  .topic:hover { border-color: var(--color-navy-400); }
+  .dot {
+    background-color: var(--color-sand-300);
+    transition: background-color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft);
+  }
+  .topic[aria-current] .dot {
+    background-color: var(--color-beacon-500);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-beacon-500) 25%, transparent);
+  }
+  @media (min-width: 64rem) {
+    .topic:hover { color: var(--color-navy-600); }
+  }
+</style>
